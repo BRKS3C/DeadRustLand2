@@ -8,7 +8,7 @@ use std::ffi::c_void;
 use std::sync::atomic::{AtomicPtr, Ordering};
 
 use windows::Win32::Foundation::{CloseHandle, HANDLE};
-use windows::Win32::System::Diagnostics::Debug::ReadProcessMemory;
+use windows::Win32::System::Diagnostics::Debug::{ReadProcessMemory, WriteProcessMemory};
 use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcess, PROCESS_VM_READ};
 
 /// El proceso que se lee. Nulo: el propio.
@@ -60,6 +60,27 @@ pub fn read_into(address: usize, buffer: &mut [u8]) -> bool {
         )
     };
     read.is_ok() && copied == buffer.len()
+}
+
+/// Escribe en la memoria del propio proceso. La copia la hace Windows, así que una
+/// dirección mala da `false` en vez de cerrar el juego. Desde fuera (`attach`) no
+/// se escribe.
+pub fn write(address: usize, bytes: &[u8]) -> bool {
+    if !TARGET.load(Ordering::Relaxed).is_null() || !plausible(address) {
+        return false;
+    }
+    let mut copied = 0;
+    // SAFETY: Windows comprueba el destino; el origen es `bytes` entero.
+    let written = unsafe {
+        WriteProcessMemory(
+            GetCurrentProcess(),
+            address as *const c_void,
+            bytes.as_ptr().cast(),
+            bytes.len(),
+            Some(&mut copied),
+        )
+    };
+    written.is_ok() && copied == bytes.len()
 }
 
 pub fn read<const N: usize>(address: usize) -> Option<[u8; N]> {

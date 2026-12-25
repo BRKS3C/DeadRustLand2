@@ -1,6 +1,7 @@
 //! Hilo propio que lee el motor, para no frenar el juego mientras busca. Solo
 //! lee memoria: las llamadas al juego se dejan para su hilo (`game_thread`).
-//! Mientras el menú está abierto, pide cada poco una foto de los jugadores.
+//! Mientras el menú está abierto, pide cada poco una foto de los jugadores. Aquí
+//! se preparan también los mods y pasan sus órdenes al hilo del juego.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -9,10 +10,12 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use drl_engine::{Engine, Object, Reflection};
+use drl_features::{Game, Mods};
+use drl_protocol::Order;
 use tracing::{error, info, warn};
 
-use crate::players::{Players, Roster};
-use crate::{dump, game_thread};
+use crate::players::{self, Roster};
+use crate::{dump, game_thread, mods};
 
 /// Clases de las que se anotan las instancias, para ver dónde está el juego.
 const WATCHED: [&str; 4] = ["World", "PlayerController", "PlayerState", "GameState"];
@@ -27,12 +30,16 @@ const REFRESH: Duration = Duration::from_millis(250);
 const RETRY: Duration = Duration::from_secs(5);
 
 /// Trabajo que se le puede pedir al hilo.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub enum Request {
     /// Anotar en el log lo que hay ahora en el motor.
     Inspect,
     /// Escribir el volcado en `dumps/`.
     Dump,
+    /// Dejar los mods listos.
+    Prepare,
+    /// Encender, apagar o cambiar un mod.
+    Order(Order),
 }
 
 #[derive(Default)]
@@ -59,6 +66,7 @@ impl EngineThread {
                 self.thread = Some(thread);
                 self.requests = Some(requests);
                 self.send(Request::Inspect);
+                self.send(Request::Prepare);
             }
             Err(e) => warn!("no pude crear el hilo del motor: {e}"),
         }
@@ -91,7 +99,8 @@ impl EngineThread {
 struct Worker {
     roster: Arc<Roster>,
     engine: Option<Engine>,
-    players: Option<Arc<Players>>,
+    /// Con los mods ya preparados.
+    game: Option<Arc<Game>>,
     /// Cuándo falló el último refresco.
     failed: Option<Instant>,
 }
@@ -125,17 +134,47 @@ impl Worker {
     }
 
     fn attend(&mut self, request: Request) {
-        let Some(engine) = self.engine() else {
-            return;
-        };
         match request {
-            Request::Inspect => report(engine),
+            Request::Inspect => {
+                if let Some(engine) = self.engine() {
+                    report(engine);
+                }
+            }
             Request::Dump => {
-                if let Err(e) = dump::run(engine) {
+                if let Some(engine) = self.engine()
+                    && let Err(e) = dump::run(engine)
+                {
                     error!("volcado cancelado: {e}");
                 }
             }
+            Request::Prepare => {
+                if let Err(e) = self.game() {
+                    error!("mods sin preparar: {e}");
+                }
+            }
+            Request::Order(order) => {
+                let sent = self
+                    .game()
+                    .and_then(|_| game_thread::run(move || mods::order(&order)));
+                if let Err(e) = sent {
+                    error!("no puedo atender la orden: {e}");
+                }
+            }
         }
+    }
+
+    /// Lo del juego, preparando los mods la primera vez.
+    fn game(&mut self) -> Result<Arc<Game>, String> {
+        if let Some(game) = &self.game {
+            return Ok(Arc::clone(game));
+        }
+        let start = Instant::now();
+        let engine = self.engine().ok_or("motor no encontrado")?;
+        let loaded = Mods::load(&Reflection::new(engine)?)?;
+        let game = loaded.game();
+        game_thread::run(move || mods::install(loaded))?;
+        info!("mods preparados en {} ms", start.elapsed().as_millis());
+        Ok(Arc::clone(self.game.insert(game)))
     }
 
     /// Pide una foto nueva de los jugadores. Lo que falle queda en la propia
@@ -155,22 +194,12 @@ impl Worker {
 
     /// Deja en el hilo del juego la orden de tomar la foto.
     fn ask_players(&mut self) -> Result<(), String> {
-        let players = match &self.players {
-            Some(players) => Arc::clone(players),
-            None => {
-                let start = Instant::now();
-                let engine = self.engine().ok_or("motor no encontrado")?;
-                let reflection = Reflection::new(engine)?;
-                let prepared = Players::prepare(&reflection, reflection.caller()?)?;
-                info!("jugadores preparados en {} ms", start.elapsed().as_millis());
-                Arc::clone(self.players.insert(Arc::new(prepared)))
-            }
-        };
+        let game = self.game()?;
         let roster = Arc::clone(&self.roster);
         game_thread::run(move || {
             // SAFETY: las órdenes de `game_thread` se ejecutan en el hilo del juego.
-            match unsafe { players.read() } {
-                Some(list) => roster.publish(list),
+            match unsafe { players::read(&game) } {
+                Some((list, host)) => roster.publish(list, host),
                 // Normal mientras carga un mapa: no va al log.
                 None => {
                     roster.fail("no llego a la lista de jugadores");

@@ -9,14 +9,23 @@
 //!   título y avisos.
 //! - `screen`: mundo, menús y avisos del juego, leídos de su memoria (no hace
 //!   falta el mod).
-//! - `play`: desde el menú principal, entrar en la partida (siempre en tipo
-//!   "Individual") hasta tener personaje.
+//! - `play`: desde el menú principal, entrar en mi partida hasta tener
+//!   personaje, en tipo "Individual"; `play:public`, abriendo una sala pública.
+//! - `join`: desde el menú principal, entrar en la sala pública de otro
+//!   ("Partida rápida").
+//! - `slayer:1` / `slayer:2`: desde el menú principal, cambiar de matazombis.
+//! - `players`: vida y posición de cada jugador, leídas desde fuera.
+//! - `enemies`: cuántos enemigos vivos hay y los más cercanos.
+//! - `approach`: ir hasta el zombi vivo más cercano, para que pegue.
+//! - `names:TEXTO`: los nombres del motor que lo contienen (clases, rutas...),
+//!   para investigar.
 //! - `home`: volver al menú principal.
 //! - `quit`: cerrar el juego, pasando antes por el menú principal.
 //! - `win:steam` / `win:game`: a qué ventana van las capturas y la entrada de
 //!   las acciones siguientes (al empezar, la del juego).
 //! - `load` / `unload`: cargar o quitar el mod.
-//! - `cmd:NOMBRE`: dar una orden al mod cargado (por ejemplo, `cmd:inspect`).
+//! - `cmd:NOMBRE`: dar una orden al mod cargado (`cmd:inspect`,
+//!   `cmd:godmode:on`, `cmd:bring@258:on`; ver `Order::parse`).
 //! - `key:NOMBRE`: `menu`, `esc`, `enter`, `tab`, `space`, `shift`, `ctrl`,
 //!   `up`, `down`, `left`, `right` o un solo carácter.
 //! - `hold:NOMBRE,ms`: mantenerla pulsada; varias a la vez con `+`
@@ -34,6 +43,7 @@
 mod game;
 mod input;
 mod nav;
+mod players;
 mod screen;
 mod start;
 mod ui;
@@ -62,7 +72,22 @@ fn run(action: &str, target: &mut Target) -> Result<(), String> {
         "state" => game::print_state(),
         "screen" => println!("{}", ui::Ui::open()?.look()),
         "start" => start::run()?,
-        "play" => nav::play()?,
+        "play" => match argument {
+            "" => nav::play(false)?,
+            "public" => nav::play(true)?,
+            _ => return Err("se esperaba play o play:public".into()),
+        },
+        "join" => nav::quick_match()?,
+        "slayer" => nav::slayer(argument.parse().map_err(|_| "se esperaba slayer:N")?)?,
+        "players" => players::print()?,
+        "approach" => players::approach()?,
+        "enemies" => players::enemies()?,
+        "names" => {
+            let ui = ui::Ui::open()?;
+            for (_, name) in ui.engine().names.search(|name| name.contains(argument)) {
+                println!("{name}");
+            }
+        }
         "home" => nav::home()?,
         "quit" => nav::quit()?,
         "win" => {

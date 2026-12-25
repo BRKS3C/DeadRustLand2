@@ -11,6 +11,7 @@ crate-type = ["cdylib"]
 [dependencies]
 drl-protocol.workspace = true
 drl-engine.workspace = true
+drl-features.workspace = true
 drl-ui.workspace = true
 hudhook = { workspace = true, features = ["dx12"] }
 tracing.workspace = true

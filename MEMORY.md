@@ -92,6 +92,31 @@ De DI2-model-swap, sin comprobar:
 - Enganchar `UEngine::LoadMap` hace que UE4SS 3.0.1 se cierre: evitar ese hook.
 - UE4SS 3.0.1 sin parchear no funciona en este juego (su script `ue4ss/patch_ue4ss.py` lo arregla).
 
+### Godmode y teletransporte
+
+Comprobado el 2026-12-25 siendo host.
+
+- `AddGodModeReason(Name)` y `SimpleHealthComponent.bInvincible` **no frenan el daño**: la vida baja y el personaje muere.
+- `DamageableComponent.SetGlobalDamageMultiplier(0)` (en `DICharacter.DamageComponent`) sí, también el fuego. `Actor.bCanBeDamaged = false` también.
+- Como invitado manda el host: `K2_TeleportTo` sobre mi personaje se corrige en menos de 3 s. Sobre otro jugador solo cambia mi pantalla, así que releer la posición daba un falso "funciona": lo que cambie a otro se rechaza si no se es host.
+- El jugador se identifica por `PlayerState.PlayerID`, que cambia al volver a entrar.
+
+### Zombis
+
+Todo del 2026-12-25, siendo host.
+
+- La tabla de nombres tiene la ruta de todas las clases de enemigo (`/Game/.../Enemies/.../BP_*_C`, unas 150 tras quitar proyectiles y bases), cargadas o no; las cargadas dependen de la zona. `MakeSoftClassPath` → `Conv_SoftClassPathToSoftClassRef` → `LoadClassAsset_Blocking` carga cualquiera.
+- Hay además un grupo de aparición por tipo: `DA_EmergentSpawnableGroup_*`.
+- `AIBlueprintHelperLibrary.SpawnAIFromClass` y `BeginDeferredActorSpawnFromClass` + `FinishSpawningActor` crean el zombi con IA, pero en cruz: sin animación y con la malla `SK_BaseZombiePreview`.
+- Le falta lo que el juego pone a los suyos en `ProceduralComponent.PropertyInitializationInfo`: `GenerationContext` con semilla, `ProceduralPropertiesDefinition` (`DA_ProceduralPropertiesDefinition_<Familia>`), rareza y nivel. Un enemigo generado tiene además `ProceduralProperties` distinto de nulo.
+- Escribirlo después de crearlo y llamar a `OnRep_PropertyInitializationInfo` no genera nada.
+- `SpawnableGroupsLibrary.PickSpawnableFromSet` + `SpawnHandlerLibrary.RequestSpawn` (sin callback) devuelve `true` y no aparece nada.
+- El componente `ProceduralCharacterProperties` es nativo: existe antes de `FinishSpawningActor`. Con el contexto escrito ahí, al cabo de 1 s no había datos; el mod borró el zombi y el juego se cerró 0,6 s después ("Fatal error"). La causa (¿borrarlo a medio generar?) está sin confirmar.
+
+### Online
+
+- Se juega online aunque el servicio de Epic Online Services no esté instalado (comprobado el 2026-12-25). "Partida rápida" mete en la sala de cualquiera. Una vez se perdió la conexión (`0x001B`) y el juego volvió solo al menú.
+
 ### Partida guardada
 
 - Steam: `%LOCALAPPDATA%\DeadIslandSteam\Saved\SaveGames\DeadIsland2SaveGame.sav`
@@ -128,6 +153,8 @@ Versión 0.12.0 (2026-05-13), de Steffen André Langnes. Gratuita pero sin códi
 | `DllMain` propio, sin la macro `hudhook!` (2026-12-25) | La suya no devuelve valor (ver "Llamadas al juego") |
 | El menú dibuja su puntero solo si Windows no muestra el suyo (`GetCursorInfo`) (2026-12-25) | El usuario veía dos flechas superpuestas. Comprobado en menú principal, partida y pausa |
 | El volcado incluye los valores en vivo de los jugadores (`players.txt`) (2026-12-25) | El nombre de una propiedad no dice si es la que manda; el valor ayuda a comprobarlo |
+| Lo que cambie a otro jugador o la partida solo se intenta siendo host (2026-12-25) | El host tiene la autoridad y el cambio local parecía funcionar sin hacerlo |
+| Cada mod se da por aplicado mirando el efecto, no la orden: vida que no baja, posición releída (2026-12-25) | Dos métodos que "quedaban puestos" no hacían nada |
 | Las pruebas en el juego las hace Claude con `drl-remote` siempre que se pueda (2026-12-25) | El usuario no quiere tener que estar delante del PC |
 | `drl-remote` se mueve por los menús con el teclado, no con funciones del juego llamadas desde el mod (2026-12-25) | Probadas las dos: las funciones van bien, pero exigen cargar el mod (lo que se está probando) y ahorran como mucho 1,5 s frente a los 5-15 s de carga. La `F` hay que pulsarla igual |
 | `drl-remote` sabe en qué pantalla está leyendo la memoria del juego desde fuera con `drl-engine` (`attach`), sin cargar el mod (2026-12-25) | Sirve desde el primer segundo del arranque, no depende de la resolución ni del idioma y no mezcla las pruebas con la carga del mod |

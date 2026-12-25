@@ -14,19 +14,21 @@ Pasos para las tareas que se repiten. Las que dependen de código aún no escrit
 ## Añadir un mod
 
 1. Averigua qué clase, propiedad o función del juego lo controla (ver "Explorar el juego").
-2. Crea `crates/drl-features/src/<mod>.rs` e implementa `Feature`.
-3. Escribe al menos dos métodos, del más limpio al más bruto: función del propio juego → propiedad por reflexión → hook → reescribir en cada tick.
-4. Implementa `verify` y `revert` en cada método.
-5. Regístralo. El menú, el panel y la red lo recogen solos.
-6. Pruébalo (ver "Probar en salas públicas") y anótalo en `PROGRESS.md`.
+2. Crea `crates/drl-features/src/<mod>.rs` con una función que devuelva un `Feature`: `lasting` (se vuelve a aplicar al cambiar de personaje), `changes_target` y `host_only` (como invitado se rechaza) y `choices` (opciones entre las que elegir).
+3. Escribe al menos dos métodos, del más limpio al más bruto: función del propio juego → propiedad por reflexión → hook → reescribir en cada latido.
+4. `Method::apply` devuelve un `Applied` con `tick`, `verify` (mira el efecto, no la orden) y `revert`. Ver `godmode.rs`.
+5. Añade su línea en `registry` (`lib.rs`). El menú y las órdenes lo recogen solos.
+6. Órdenes: `drl-remote cmd:mod[@PlayerID]:on|off|toggle|auto|method=N|pick=opción[,veces]`.
+7. Pruébalo (ver "Probar en salas públicas") y anótalo en `PROGRESS.md`.
 
 ## Llamar una función del juego
 
-1. En el hilo del motor, búscala una vez: `Reflection::find_function(clase, "Nombre")` y `Reflection::caller()` (ver `players.rs`).
-2. Déjala para el hilo del juego con `game_thread::run`. Allí llega a tu objeto siguiendo punteros desde algo permanente y llama con `Caller::query`.
-3. `query` solo vale para funciones sin entradas. Con parámetros habrá que ampliar `call.rs`.
+1. Fuera del hilo del juego, `Resolver`: `class`, `function`, `offset`, `bit`, `default_object` (para las funciones estáticas). Las clases y estructuras van como `Paquete.Nombre` (`Engine.Actor`).
+2. En el hilo del juego, `game.call(objeto, &función, &[("Parámetro", Value::...)])`; devuelve un `Reply` con `bool`, `float`, `vector`, `object` y `raw` (para dárselo a otra función). Los parámetros que no se den van a cero.
 
 ## Si el juego se cierra solo
+
+Un "Fatal error" del propio juego no sale en el Visor de eventos: su informe queda en `%LOCALAPPDATA%\DeadIsland\Saved\Crashes`.
 
 1. El Visor de eventos (registro "Aplicación", evento 1000) dice el módulo y el desplazamiento. `drl_agent.dll_unloaded` significa que algo ejecutó código del mod ya descargado.
 2. El volcado queda en `%LOCALAPPDATA%\CrashDumps` y los símbolos en `target\release\drl_agent.pdb` (la misma compilación).
@@ -39,7 +41,14 @@ Pasos para las tareas que se repiten. Las que dependen de código aún no escrit
 ```
 drl-remote start play load       # de cerrado a dentro de la partida, con el mod
 drl-remote start load            # abre el juego, llega al menú principal y carga el mod
-drl-remote play                  # desde el menú principal, entrar en la partida
+drl-remote play                  # desde el menú principal, entrar en mi partida ("Individual")
+drl-remote play:public           # abriendo una sala pública (soy host)
+drl-remote join                  # "Partida rápida": entrar en la sala de otro (soy invitado)
+drl-remote slayer:2              # cambiar de matazombis (sin comprobar)
+drl-remote players               # ID, vida, daño que recibe y posición de cada jugador
+drl-remote enemies               # enemigos vivos más cercanos
+drl-remote approach              # ir hasta el zombi más cercano (se atasca con paredes)
+drl-remote names:Walker          # nombres del motor que lo contienen
 drl-remote home                  # volver al menú principal
 drl-remote quit                  # cerrar el juego (pasa por el menú y quita el mod)
 drl-remote state
@@ -62,7 +71,7 @@ Acciones: `start`, `play`, `home`, `quit`, `screen`, `state`, `win:steam`, `win:
 - Si algo bloquea las pruebas y el usuario no está, no esperes: crea lo que haga falta (una acción de `drl-remote`, un script) y apúntalo aquí. Lo que cueste dinero y quitar protecciones del PC se le preguntan; mientras, sigue con otra cosa.
 - Haz una captura antes de pulsar nada y otra después: el juego puede no estar donde lo dejaste.
 - La partida sigue mientras el menú del mod está abierto, y los zombis atacan. Antes de dejarla o de repetir pruebas largas, pausa con `key:esc`.
-- Para recibir daño: la partida aparece donde se guardó. En la calle (Hollywood Boulevard) basta con quedarse quieto unos minutos; desde el vestíbulo del hotel Halperin, sal por la puerta iluminada y sigue recto. Al morir, `key:enter` reaparece.
+- Para recibir daño: con un arma de fuego, tres disparos (`click:960,540`) atraen a los de alrededor; o `approach`. La partida aparece donde se guardó. En la calle (Hollywood Boulevard) basta con quedarse quieto unos minutos; desde el vestíbulo del hotel Halperin, sal por la puerta iluminada y sigue recto. Al morir, `key:enter` reaparece.
 - Girar: `rel:600,0` es media vuelta.
 - Capturas fuera del repositorio. Son para que tú compruebes en directo que lo probado funciona: no se las mandes al usuario salvo que las pida.
 - No toques nada que cambie ajustes o partida más allá de lo que la prueba pida, y al acabar deja el juego en el menú. "Individual" vale para comprobar lo que no sea un mod; los mods, en salas públicas (abajo).
@@ -105,14 +114,14 @@ Acciones: `x,y` pulsa en ese píxel y `text:hola` escribe. El BMP va fuera del r
 
 Pedido por el usuario (2026-12-25): los mods se prueban **siempre** en salas públicas con gente, porque no siempre tiene amigos conectados.
 
-1. Entra en una sala pública en la que haya alguien: únete a la de otro o abre la tuya como "Pública" y espera. `drl-remote play` hoy solo entra en "Individual": hay que ampliarlo.
+1. Entra en una sala pública en la que haya alguien: `drl-remote join` (invitado) o `drl-remote play:public` y espera (host). Lo que cambie a otro jugador solo se puede probar siendo host.
 2. Si con un matazombis no aparece gente, prueba con el otro (el usuario tiene dos activos).
 3. Si no aparece nadie con ninguno, prueba en solitario, anótalo como "sin probar en público" y díselo.
 4. **No se prueban opciones de troleo** ni lo que cambie la partida de todos (hordas, matar zombis, cámara lenta): eso, cuando haya un amigo. Sobre otro jugador, solo godmode y traerlo junto a ti: una vez, fuera de combate y dejándolo como estaba (godmode apagado, devuelto a su sitio). Sobre tu personaje, cualquier mod de ayuda.
 5. Los nombres de otros jugadores no van a los documentos ni al repositorio.
 6. Al acabar, apaga el mod y sal al menú. Con gente en la sala, no cuentes con que la pausa detenga el juego (sin comprobar).
 
-Sin comprobar: que desde el PC de pruebas se pueda jugar online sin el servicio de Epic instalado (ver "Arranque" en `MEMORY.md`).
+El 2026-12-25 el usuario dijo que quienes estaban en línea eran conocidos suyos que habían dejado el juego abierto, AFK, para pruebas, y pidió probar sobre ellos la invocación de zombis. Fue para esa ocasión: en otra sesión, pregunta. "Partida rápida" puede sacar a cualquiera: encima de quien no esté AFK (sin el icono "zz"), nada.
 
 ## Probar en cooperativo
 

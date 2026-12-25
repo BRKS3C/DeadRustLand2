@@ -5,7 +5,7 @@
 
 ---
 
-Requiere la parte 1. Lee `SKILLS.md` ("Añadir un mod", "Explorar el juego"). Cada mod con al menos dos métodos. Pistas del volcado (`dumps/`, busca con Grep), sin comprobar:
+El armazón de mods ya existe (`crates/drl-features`). Lee `SKILLS.md` ("Añadir un mod", "Explorar el juego"). Cada mod con al menos dos métodos. Pistas del volcado (`dumps/`, busca con Grep), sin comprobar:
 
 - **Stamina infinita:** `DICharacter.StaminaComponent`. El juego ya la da en furia: `PlayerStaminaComponent.bInfiniteStaminaExpressionValue` (expresión `InFuryMode`). Otros métodos: `Stamina = MaxStamina` en cada latido (mirar también `ServerStamina`); coste 0 en `DIPlayerCharacter` (`JumpStaminaCost`, `DodgeStaminaCost`, `SprintStaminaCostPerSec`).
 - **Armas irrompibles:** `MeleeWeaponItemActor.AddInfiniteDurabilityReason(Name)` y `RemoveInfiniteDurabilityReason(Name)`; `CurrentDurability` y `ServerSetCurrentDurabilityToMax()`; `MeleeWeaponArchetype.DurabilityLossPerHit` (lo comparten todas las armas de ese tipo: restaurarlo).

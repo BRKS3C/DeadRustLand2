@@ -16,6 +16,8 @@ use hudhook::windows::Win32::UI::WindowsAndMessaging::{FindWindowExW, GetWindowT
 use hudhook::windows::core::{PCWSTR, w};
 use tracing::{error, info, warn};
 
+use crate::mods;
+
 /// Margen tras desenganchar, para los hilos que entraban o salían justo entonces.
 const GRACE: Duration = Duration::from_millis(200);
 
@@ -140,8 +142,11 @@ unsafe extern "system" fn detour(object: usize, function: usize, params: *mut c_
         GAME_CALLS.fetch_add(1, Ordering::Relaxed);
         // Las órdenes se atienden solo en la llamada más exterior, no en mitad
         // de la lógica de otra función.
-        if DEPTH.fetch_add(1, Ordering::Relaxed) == 0 && PENDING.load(Ordering::Acquire) {
-            drain();
+        if DEPTH.fetch_add(1, Ordering::Relaxed) == 0 {
+            if PENDING.load(Ordering::Acquire) {
+                drain();
+            }
+            mods::beat();
         }
     }
     // SAFETY: `ORIGINAL` es la función original, con esta misma firma.

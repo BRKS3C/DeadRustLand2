@@ -758,6 +758,7 @@ name = "drl-agent"
 version = "0.1.0"
 dependencies = [
  "drl-engine",
+ "drl-features",
  "drl-protocol",
  "drl-ui",
  "hudhook",
@@ -770,6 +771,15 @@ name = "drl-engine"
 version = "0.1.0"
 dependencies = [
  "windows",
+]
+
+[[package]]
+name = "drl-features"
+version = "0.1.0"
+dependencies = [
+ "drl-engine",
+ "drl-protocol",
+ "tracing",
 ]
 
 [[package]]
@@ -789,6 +799,7 @@ name = "drl-remote"
 version = "0.1.0"
 dependencies = [
  "drl-engine",
+ "drl-features",
  "drl-launcher",
  "drl-protocol",
  "png",

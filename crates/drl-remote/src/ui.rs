@@ -162,6 +162,10 @@ impl Ui {
         })
     }
 
+    pub fn engine(&self) -> &Engine {
+        &self.engine
+    }
+
     pub fn look(&self) -> Screen {
         let world = pointer(self.game_engine.0 + self.viewport)
             .and_then(|viewport| pointer(viewport + self.world))

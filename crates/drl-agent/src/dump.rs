@@ -3,6 +3,7 @@
 //!
 //! - `classes.txt`: todas las clases y estructuras, con propiedades y funciones.
 //! - `players.txt`: los valores actuales de los jugadores y de lo que contienen.
+//! - `zombies.txt`: lo mismo de cada enemigo que haya y de su controlador.
 //!
 //! Cada línea lleva delante su clase, para poder buscar en el archivo sin leerlo.
 
@@ -36,6 +37,7 @@ enum Role {
     Struct,
     GameState,
     Controller,
+    Enemy,
     Other,
 }
 
@@ -55,6 +57,7 @@ pub fn run(engine: &Engine) -> Result<(), String> {
     for (file, text) in [
         ("classes.txt", dump.types()),
         ("players.txt", dump.players()),
+        ("zombies.txt", dump.enemies()),
     ] {
         fs::write(dir.join(file), &text).map_err(|e| format!("no pude escribir {file}: {e}"))?;
         info!("volcado: dumps/{file}, {} líneas", text.lines().count());
@@ -81,6 +84,7 @@ impl<'a> Dump<'a> {
                             "ScriptStruct" => Some(Role::Struct),
                             "GameStateBase" => Some(Role::GameState),
                             "PlayerController" => Some(Role::Controller),
+                            "DIAICharacter" => Some(Role::Enemy),
                             _ => None,
                         })
                         .unwrap_or(Role::Other)
@@ -220,14 +224,36 @@ impl<'a> Dump<'a> {
         }
     }
 
-    /// Los jugadores de cada partida y los mandos, con todo lo que contienen.
-    fn players(&self) -> String {
+    /// Los subobjetos de cada objeto.
+    fn children(&self) -> HashMap<Object, Vec<Object>> {
         let mut children: HashMap<Object, Vec<Object>> = HashMap::new();
         for (object, header, _) in &self.objects {
             if let Some(outer) = header.outer {
                 children.entry(outer).or_default().push(*object);
             }
         }
+        children
+    }
+
+    fn enemies(&self) -> String {
+        let children = self.children();
+        let mut out = String::new();
+        let mut seen = HashSet::new();
+        for &(object, _, role) in &self.objects {
+            if role != Role::Enemy || self.name(object).starts_with("Default__") {
+                continue;
+            }
+            self.tree(&mut out, object, &children, &mut seen, 0);
+            if let Some(controller) = self.object_value(object, "Controller") {
+                self.tree(&mut out, controller, &children, &mut seen, 0);
+            }
+        }
+        out
+    }
+
+    /// Los jugadores de cada partida y los mandos, con todo lo que contienen.
+    fn players(&self) -> String {
+        let children = self.children();
 
         let mut out = String::new();
         let mut targets = Vec::new();

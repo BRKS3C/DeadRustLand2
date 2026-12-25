@@ -5,7 +5,7 @@
 
 ---
 
-Requiere la parte 1. Lee `SKILLS.md` ("Añadir un mod", "Explorar el juego"). Cada mod con al menos dos métodos. Guardar los valores originales para revertir. Pistas del volcado, sin comprobar:
+El armazón de mods ya existe (`crates/drl-features`). Lee `SKILLS.md` ("Añadir un mod", "Explorar el juego"). Cada mod con al menos dos métodos. Guardar los valores originales para revertir. Pistas del volcado, sin comprobar:
 
 - **Velocidad y salto:** `Character.CharacterMovement` → `MaxWalkSpeed`, `MaxWalkSpeedCrouched`, `MaxAcceleration`, `JumpZVelocity`, `GravityScale`. Ver cuál manda al esprintar. Si el juego los reescribe: ponerlos en cada latido, o `Actor.CustomTimeDilation`.
 - **Noclip:** `Actor.SetActorEnableCollision(false)` más vuelo (`Flying` = 5): `DSCharacterMovementComponent.AddMovementModeRequest(Name, 5, 0)` y `RemoveMovementModeRequest(id)`, o `CharacterMovementComponent.SetMovementMode(5, 0)`; `MaxFlySpeed` para la velocidad. `PlayerController.CheatManager` seguramente esté vacío.

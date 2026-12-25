@@ -44,6 +44,7 @@ impl Object {
     }
 }
 
+#[derive(Debug, Clone, Copy)]
 pub struct ObjectArray {
     pub address: usize,
 }
@@ -77,6 +78,18 @@ impl ObjectArray {
         let max = memory::u32_at(&bytes, 0) as usize;
         let used = memory::u32_at(&bytes, 4) as usize;
         (used <= max).then_some((used, max))
+    }
+
+    /// El objeto que ocupa ahora esa posición de la tabla.
+    pub fn get(&self, index: u32) -> Option<Object> {
+        let index = index as usize;
+        let (used, _) = self.size()?;
+        if index >= used {
+            return None;
+        }
+        let chunks = memory::pointer(self.address)?;
+        let chunk = memory::pointer(chunks + index / PER_CHUNK * 8)?;
+        memory::pointer(chunk + index % PER_CHUNK * ITEM_BYTES).map(Object)
     }
 
     /// Los objetos que hay ahora mismo.

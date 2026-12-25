@@ -1,7 +1,7 @@
 # Progreso
 
 **Última actualización:** 2026-12-25
-**Fase actual:** 3. Mods básicos e interfaz, con sus prompts escritos y sin código todavía. Las fases 1 y 2 están terminadas.
+**Fase actual:** 3. Mods básicos e interfaz. El armazón de mods, godmode y el teletransporte están hechos; falta invocar zombis y probar sobre otros jugadores como host.
 **Bloqueo:** ninguno.
 
 ## Hecho
@@ -47,16 +47,34 @@
 - En el PC de pruebas se marcó en el registro el instalador de Epic como hecho (ver "Arranque" en `MEMORY.md`).
 - `drl-remote play`, `home` y `quit`: entrar en partida (siempre "Individual"), volver al menú principal y cerrar el juego, solo con teclado y comprobando la pantalla. `play` pulsa la `F` de "Entrar en la partida" en cuanto se puede.
 - **Comprobado en el juego (2026-12-25):** `play` desde el menú en 9-11 s, también con el tipo en "Pública" y el menú en otra opción; `home` desde la partida y desde la pantalla de muerte; `quit` con y sin el mod, sin errores; `start play` de cerrado a dentro en unos 30 s. El menú del mod sigue enseñando nombre y vida.
-- **Sin comprobar:** con varios jugadores (se probará en salas públicas, ver `SKILLS.md`).
+- `drl-features`: `Feature`, `Method`, registro y los mods encendidos (latido en el hilo del juego, paso al método siguiente, método forzado, deshacer al quitar el mod). Órdenes `mod[@jugador]:acción` por el menú y por `drl-remote cmd:`. Llamadas al juego con parámetros y escritura de propiedades.
+- Godmode (daño a cero, `bCanBeDamaged`, rellenar la vida) y teletransporte ("traer" e "ir junto a él").
+- `drl-remote` entra en salas públicas (`play:public`, `join`), lee jugadores y enemigos desde fuera (`players`, `enemies`), va hasta un zombi (`approach`) y busca nombres del motor (`names:`).
+- **Comprobado en el juego (2026-12-25), host en mi sala pública, sin nadie más:**
+  - Godmode con "daño a cero": la vida no baja con varios zombis y fuego encima. Al apagarlo vuelve a bajar. Se vuelve a aplicar al cargar otra vez la partida y al reaparecer. Al quitar el mod con él puesto, el daño vuelve a x1.
+  - `bCanBeDamaged` también aguanta más de 30 s con un zombi encima.
+- **Comprobado (2026-12-25), invitado en salas de otros:** "ir junto a él" no funciona (el host me devuelve y el mod lo detecta y se apaga). "Traer" y godmode sobre otro solo se ven en mi pantalla.
+- El mod de invocar zombis está escrito pero **fuera del registro**: la última prueba cerró el juego (ver "Zombis" en `MEMORY.md`).
+- **Sin comprobar:**
+  - Las casillas, listas y estado nuevos del menú del mod (no se ha abierto desde el cambio).
+  - El rechazo "sobre otro jugador solo puede el host" como invitado (se añadió después de la prueba).
+  - Godmode sobre mí siendo invitado, godmode y teletransporte sobre otro siendo host.
+  - El método "rellenar la vida" y `drl-remote slayer:N`.
 
 ## Siguiente
 
-1. Fase 3, por partes en `prompts/03-fase3/`. Toca `1-armazon-godmode.md`.
-2. Cuando se quiera, `prompts/02-di2save/`.
+1. `prompts/03-fase3/1a-invocar-zombis.md`.
+2. `prompts/03-fase3/1b-pruebas-con-otros.md`, cuando haya alguien en mi sala.
+3. `prompts/03-fase3/2-mods-combate.md` y siguientes.
+4. Cuando se quiera, `prompts/02-di2save/`.
 
 ## Estado de los mods
 
-Todavía no hay ninguno implementado. Valores: ✅ funciona, ❌ no funciona, ❓ sin probar.
+Valores: ✅ funciona, ❌ no funciona, ❓ sin probar.
 
 | Mod | Solo | Host → amigo | Cliente, host con mod | Cliente, host sin mod |
 |---|---|---|---|---|
+| Godmode | ✅ | ❓ | ❓ | sobre mí ❓, sobre otro ❌ |
+| Traer junto a mí | no aplica | ❓ | ❓ | ❌ |
+| Ir junto a él | no aplica | ❓ | ❓ | ❌ |
+| Invocar zombis (desactivado; solo host) | ❌ | ❓ | ❓ | ❌ |

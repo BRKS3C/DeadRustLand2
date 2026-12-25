@@ -5,6 +5,7 @@ mod engine_thread;
 mod game_thread;
 mod logging;
 mod menu;
+mod mods;
 mod players;
 mod slint_panel;
 mod stats;

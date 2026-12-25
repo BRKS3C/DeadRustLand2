@@ -64,18 +64,50 @@ impl NamePool {
         if !memory::read_into(entry + 2, &mut bytes) {
             return None;
         }
-        Some(if wide {
-            let units: Vec<u16> = bytes
-                .as_chunks()
-                .0
-                .iter()
-                .map(|&c| u16::from_le_bytes(c))
-                .collect();
-            String::from_utf16_lossy(&units)
-        } else {
-            // Los nombres estrechos son Latin-1.
-            bytes.into_iter().map(char::from).collect()
-        })
+        Some(decode(&bytes, wide))
+    }
+
+    /// Los nombres que cumplan `wanted`, con su identificador. Recorre la tabla
+    /// entera: es rápido, pero no para cada fotograma.
+    pub fn search(&self, wanted: impl Fn(&str) -> bool) -> Vec<(u32, String)> {
+        let mut found = Vec::new();
+        let cursor = memory::read(self.address + 0xC).map(u32::from_le_bytes);
+        let (Some(blocks), Some(cursor)) = (self.block_count(), cursor) else {
+            return found;
+        };
+        let mut bytes = vec![0; BLOCK_BYTES as usize];
+        for block in 0..blocks {
+            // El último bloque está a medio llenar.
+            let used = if block + 1 == blocks {
+                cursor.min(BLOCK_BYTES)
+            } else {
+                BLOCK_BYTES
+            } as usize;
+            let start = memory::pointer(self.address + BLOCKS_OFFSET + block as usize * 8);
+            let Some(start) = start else {
+                continue;
+            };
+            if !memory::read_into(start, &mut bytes[..used]) {
+                continue;
+            }
+            let mut at = 0;
+            while at + 2 <= used {
+                let header = memory::u16_at(&bytes, at);
+                let length = usize::from(header >> 6);
+                let wide = header & 1 != 0;
+                let end = at + 2 + if wide { length * 2 } else { length };
+                // Un hueco a cero es el final del bloque.
+                if length == 0 || end > used {
+                    break;
+                }
+                let text = decode(&bytes[at + 2..end], wide);
+                if wanted(&text) {
+                    found.push((block << 16 | (at / STRIDE) as u32, text));
+                }
+                at = end.next_multiple_of(STRIDE);
+            }
+        }
+        found
     }
 
     /// El nombre completo, con su sufijo si lo tiene.
@@ -85,6 +117,22 @@ impl NamePool {
             0 => text,
             number => format!("{text}_{}", number - 1),
         })
+    }
+}
+
+/// El texto de una entrada: los nombres anchos van en UTF-16 y los estrechos, en
+/// Latin-1.
+fn decode(bytes: &[u8], wide: bool) -> String {
+    if wide {
+        let units: Vec<u16> = bytes
+            .as_chunks()
+            .0
+            .iter()
+            .map(|&unit| u16::from_le_bytes(unit))
+            .collect();
+        String::from_utf16_lossy(&units)
+    } else {
+        bytes.iter().copied().map(char::from).collect()
     }
 }
 

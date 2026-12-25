@@ -11,8 +11,8 @@ mod names;
 mod objects;
 mod reflection;
 
-pub use call::{Caller, Function, ProcessEventFn};
-pub use memory::{attach, fstring, pointer, read, read_into};
+pub use call::{Caller, Function, ProcessEventFn, Reply, Value};
+pub use memory::{attach, fstring, pointer, read, read_into, write};
 pub use names::{Name, NamePool};
 pub use objects::{Header, Object, ObjectArray};
 pub use reflection::{Kind, Property, Reflection, function_flags, property_flags};

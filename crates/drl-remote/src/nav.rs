@@ -1,6 +1,6 @@
-//! Ir del menú principal a la partida, volver y cerrar el juego. Solo con el
-//! teclado, así que no depende de la resolución, y mirando en qué pantalla se
-//! está antes y después de cada paso.
+//! Ir del menú principal a la partida (la mía o la de otro), volver, cambiar de
+//! matazombis y cerrar el juego. Solo con el teclado, así que no depende de la
+//! resolución, y mirando en qué pantalla se está antes y después de cada paso.
 
 use std::thread;
 use std::time::{Duration, Instant};
@@ -22,22 +22,91 @@ const LOADING: Duration = Duration::from_secs(120);
 /// vuelta.
 const TO_END: usize = 8;
 
-/// Desde el menú principal, "Continuar partida" en tipo "Individual", hasta
-/// tener personaje.
-pub fn play() -> Result<(), String> {
+/// Desde el menú principal, "Continuar partida" hasta tener personaje: en tipo
+/// "Individual" o, con `public`, abriendo una sala pública.
+pub fn play(public: bool) -> Result<(), String> {
     let ui = Ui::open()?;
     let screen = ui.look();
     if !screen.in_game() {
+        let wanted = if public { "HostPublic" } else { "Local" };
         continue_screen(&ui, &screen)?;
-        choose_single_player(&ui)?;
-        // Nunca se entra sin comprobarlo: otro tipo abre la partida a otros.
+        choose_game_type(&ui, wanted)?;
+        // Nunca se entra sin comprobarlo: otro tipo cambia quién puede entrar.
         let kind = ui.game_type()?;
-        if kind != "Local" {
+        if kind != wanted {
             return Err(format!("el tipo de partida sigue en {kind:?}"));
         }
         press("enter")?;
     }
     join(&ui)
+}
+
+/// Desde el menú principal, "Unirse a la partida" y "Partida rápida": entra en
+/// la sala pública de otro.
+pub fn quick_match() -> Result<(), String> {
+    let ui = Ui::open()?;
+    let screen = ui.look();
+    if !screen.is_main_menu() {
+        return Err(format!("no estoy en el menú principal: {screen}"));
+    }
+    // Es la segunda de la lista.
+    press_times("up", TO_END)?;
+    press("down")?;
+    press("enter")?;
+    wait_for(&ui, "\"Unirse a la partida\"", MENU, |s| {
+        s.has(FRONT_END, "JoinGame")
+    })?;
+    // "Partida rápida" está arriba; debajo, los amigos.
+    press_times("up", TO_END)?;
+    press("enter")?;
+    let begin = Instant::now();
+    loop {
+        thread::sleep(PAUSE);
+        let screen = ui.look();
+        if screen.in_game() {
+            return join(&ui);
+        }
+        let refused = screen.dialogs.iter().find(|d| !d.contains("Spinner"));
+        if let Some(dialog) = refused {
+            press("esc")?;
+            return Err(format!("no pude entrar en ninguna sala ({dialog})"));
+        }
+        if process::find(GAME_PROCESS).is_none() {
+            return Err("el juego se ha cerrado".into());
+        }
+        if begin.elapsed() > LOADING {
+            press("esc")?;
+            return Err(format!("no apareció ninguna sala: {screen}"));
+        }
+    }
+}
+
+/// Desde el menú principal, elegir el primer o el segundo matazombis.
+pub fn slayer(number: usize) -> Result<(), String> {
+    // Los huecos siguientes crean uno nuevo.
+    if !(1..=2).contains(&number) {
+        return Err("solo se elige entre el matazombis 1 y el 2".into());
+    }
+    let ui = Ui::open()?;
+    let screen = ui.look();
+    if !screen.is_main_menu() {
+        return Err(format!("no estoy en el menú principal: {screen}"));
+    }
+    // "Matazombis" es la cuarta de la lista.
+    press_times("up", TO_END)?;
+    press_times("down", 3)?;
+    press("enter")?;
+    wait_for(&ui, "\"Matazombis\"", MENU, |s| {
+        s.has(FRONT_END, "CharacterProfiles")
+    })?;
+    press_times("up", TO_END)?;
+    press_times("down", number - 1)?;
+    press("enter")?;
+    thread::sleep(Duration::from_secs(2));
+    if ui.look().has(FRONT_END, "CharacterProfiles") {
+        press("esc")?;
+    }
+    wait_for(&ui, "el menú principal", MENU, Screen::is_main_menu)
 }
 
 /// Deja "Continuar partida" abierta con "Jugar" seleccionado.
@@ -56,23 +125,25 @@ fn continue_screen(ui: &Ui, screen: &Screen) -> Result<(), String> {
     press_times("up", 3)
 }
 
-/// Con "Jugar" seleccionado, pone el tipo de partida en "Individual" y vuelve.
-fn choose_single_player(ui: &Ui) -> Result<(), String> {
+/// Con "Jugar" seleccionado, pone ese tipo de partida y vuelve.
+fn choose_game_type(ui: &Ui, wanted: &str) -> Result<(), String> {
     let before = ui.game_type()?;
-    if before == "Local" {
+    if before == wanted {
         return Ok(());
     }
     // El juego lo recuerda: al acabar de probar hay que devolverlo.
-    println!("tipo de partida: estaba en {before}, queda en Local (Individual)");
-    // La fila de debajo es "Tipo de partida".
+    println!("tipo de partida: estaba en {before}, queda en {wanted}");
+    // La fila de debajo es "Tipo de partida". La lista no da la vuelta.
     press("down")?;
-    for _ in 0..4 {
-        press("left")?;
-        if ui.game_type()? == "Local" {
-            return press("up");
+    for key in ["left", "right"] {
+        for _ in 0..4 {
+            press(key)?;
+            if ui.game_type()? == wanted {
+                return press("up");
+            }
         }
     }
-    Err("no pude poner el tipo de partida en Individual".into())
+    Err(format!("no pude poner el tipo de partida en {wanted}"))
 }
 
 /// Espera a que cargue y pulsa `F` hasta tener personaje: la cinemática de

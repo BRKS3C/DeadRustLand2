@@ -29,23 +29,9 @@ Todo entra como el mismo `Comando`. Por eso un mod nuevo funciona a la vez en el
 
 ### Cómo se define un mod
 
-```rust
-trait Feature {
-    fn id(&self) -> &'static str;
-    fn methods(&mut self) -> &mut [Box<dyn Method>]; // en orden de preferencia
-}
+Un `Feature` (nombre, a quién se aplica, si se mantiene, si solo puede el host, opciones) con una lista de `Method` en orden de preferencia. `Method::apply` devuelve un `Applied` por jugador, con `tick`, `verify` y `revert`. Está en `crates/drl-features` (receta en `SKILLS.md`, "Añadir un mod").
 
-trait Method {
-    fn apply(&mut self, ctx: &mut Ctx, target: PlayerId) -> Result<()>;
-    fn verify(&self, ctx: &Ctx, target: PlayerId) -> bool;
-    fn tick(&mut self, ctx: &mut Ctx, target: PlayerId) {}
-    fn revert(&mut self, ctx: &mut Ctx, target: PlayerId);
-}
-```
-
-Es un boceto; se ajusta en la fase 3. El menú muestra qué método está activo y deja forzar otro a mano.
-
-Ejemplo, godmode: (1) marcar el personaje como que no puede recibir daño; (2) bloquear con un hook la función de daño; (3) rellenar la vida en cada tick.
+El menú muestra qué método está activo y deja forzar otro a mano. Si uno no sirve se deshace y se pasa al siguiente; si no queda ninguno, el mod se apaga y dice por qué.
 
 ### Formas de cargar el mod
 
@@ -136,7 +122,7 @@ Se replican las **funciones**, no sus archivos: es de código cerrado y sin lice
 
 ## Catálogo de mods
 
-**Ayudas:** godmode, noclip y vuelo, munición infinita, sin recarga, stamina infinita, armas irrompibles, furia infinita, curveballs sin espera, velocidad y salto, multiplicador de daño, teletransporte, revivir, matar zombis cercanos, dinero e ingredientes.
+**Ayudas:** godmode, noclip y vuelo, munición infinita, sin recarga, stamina infinita, armas irrompibles, furia infinita, curveballs sin espera, velocidad y salto, multiplicador de daño, teletransporte, revivir, matar zombis cercanos, invocar cualquier zombi (sobre mí o sobre otro), dinero e ingredientes.
 
 **Trolleo:** lanzar por los aires, teletransportar, invocar una horda encima, congelar, gravedad lunar, cambiar de tamaño, cámara lenta a un jugador.
 

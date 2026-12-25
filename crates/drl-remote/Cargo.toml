@@ -7,6 +7,7 @@ publish.workspace = true
 
 [dependencies]
 drl-engine.workspace = true
+drl-features.workspace = true
 drl-launcher.workspace = true
 drl-protocol.workspace = true
 png = "0.18"
