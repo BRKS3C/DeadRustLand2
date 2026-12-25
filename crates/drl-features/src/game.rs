@@ -456,6 +456,10 @@ impl Game {
         read(object.0 + offset).map(f32::from_le_bytes)
     }
 
+    pub fn int(&self, object: Object, offset: usize) -> Option<i32> {
+        read(object.0 + offset).map(i32::from_le_bytes)
+    }
+
     pub fn bit(&self, object: Object, bit: Bit) -> Option<bool> {
         let [byte] = read(object.0 + bit.offset)?;
         Some(byte & bit.mask != 0)

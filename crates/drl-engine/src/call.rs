@@ -148,6 +148,14 @@ impl Reply<'_> {
         self.field(name).map(f32::from_le_bytes)
     }
 
+    pub fn int(&self, name: &str) -> Option<i32> {
+        self.field(name).map(i32::from_le_bytes)
+    }
+
+    pub fn name(&self, name: &str) -> Option<Name> {
+        self.field(name).map(Name::from_bytes)
+    }
+
     pub fn vector(&self, name: &str) -> Option<[f32; 3]> {
         let bytes: [u8; 12] = self.field(name)?;
         let (parts, _) = bytes.as_chunks::<4>();

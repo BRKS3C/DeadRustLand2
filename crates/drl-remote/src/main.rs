@@ -14,11 +14,15 @@
 //! - `join`: desde el menú principal, entrar en la sala pública de otro
 //!   ("Partida rápida").
 //! - `slayer:1` / `slayer:2`: desde el menú principal, cambiar de matazombis.
-//! - `players`: vida y posición de cada jugador, leídas desde fuera.
+//! - `players`: vida, stamina y posición de cada jugador, leídas desde fuera.
+//! - `monitor` / `report`: medir mi stamina mientras se hacen las acciones que
+//!   van en medio y decir el mínimo y el máximo.
 //! - `enemies`: cuántos enemigos vivos hay y los más cercanos.
 //! - `approach`: ir hasta el zombi vivo más cercano, para que pegue.
 //! - `names:TEXTO`: los nombres del motor que lo contienen (clases, rutas...),
 //!   para investigar.
+//! - `show:Clase`: los valores de ahora de cada objeto de esa clase o de una
+//!   hija, leídos desde fuera (`show:MeleeWeaponItemActor`).
 //! - `home`: volver al menú principal.
 //! - `quit`: cerrar el juego, pasando antes por el menú principal.
 //! - `win:steam` / `win:game`: a qué ventana van las capturas y la entrada de
@@ -57,8 +61,14 @@ use game::{Target, Window};
 fn main() -> ExitCode {
     game::use_real_pixels();
     let mut target = Target::Game;
+    let mut monitor = None;
     for action in std::env::args().skip(1) {
-        if let Err(message) = run(&action, &mut target) {
+        let done = match action.as_str() {
+            "monitor" => players::Monitor::start().map(|started| monitor = Some(started)),
+            "report" => monitor.take().map_or(Ok(()), players::Monitor::report),
+            _ => run(&action, &mut target),
+        };
+        if let Err(message) = done {
             eprintln!("{action}: {message}");
             return ExitCode::FAILURE;
         }
@@ -82,6 +92,7 @@ fn run(action: &str, target: &mut Target) -> Result<(), String> {
         "players" => players::print()?,
         "approach" => players::approach()?,
         "enemies" => players::enemies()?,
+        "show" => players::show(argument)?,
         "names" => {
             let ui = ui::Ui::open()?;
             for (_, name) in ui.engine().names.search(|name| name.contains(argument)) {

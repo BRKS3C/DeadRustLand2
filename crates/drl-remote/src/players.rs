@@ -3,6 +3,9 @@
 //! que diga el propio mod.
 
 use std::collections::HashMap;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
 
@@ -34,6 +37,10 @@ struct Watch<'a> {
     zombie: Object,
     owner: usize,
     control_rotation: usize,
+    stamina_component: usize,
+    stamina: usize,
+    max_stamina: usize,
+    server_stamina: usize,
 }
 
 fn watch(run: impl FnOnce(&Watch) -> Result<(), String>) -> Result<(), String> {
@@ -49,6 +56,10 @@ fn watch(run: impl FnOnce(&Watch) -> Result<(), String>) -> Result<(), String> {
         zombie: resolver.class("DeadIsland.DIAICharacter")?,
         owner: resolver.offset("Engine.Actor", "Owner")?,
         control_rotation: resolver.offset("Engine.Controller", "ControlRotation")?,
+        stamina_component: resolver.offset("DeadIsland.DICharacter", "StaminaComponent")?,
+        stamina: resolver.offset("DeadIsland.StaminaComponent", "Stamina")?,
+        max_stamina: resolver.offset("DeadIsland.StaminaComponent", "MaxStamina")?,
+        server_stamina: resolver.offset("DeadIsland.PlayerStaminaComponent", "ServerStamina")?,
     })
 }
 
@@ -72,6 +83,12 @@ pub fn print() -> Result<(), String> {
             if let Some((health, max)) = game.health(pawn) {
                 print!(", vida {health:.0}/{max:.0}");
             }
+            if let Some((stamina, max)) = watch.stamina(pawn) {
+                print!(", stamina {stamina:.0}/{max:.0}");
+                if let Some(server) = watch.server_stamina(pawn) {
+                    print!(" (host {server:.0})");
+                }
+            }
             let multiplier = game
                 .child(pawn, watch.damage_component)
                 .and_then(|component| game.float(component, watch.multiplier));
@@ -85,6 +102,49 @@ pub fn print() -> Result<(), String> {
         }
         Ok(())
     })
+}
+
+/// Cada cuánto se mide mientras se vigila.
+const SAMPLE: Duration = Duration::from_millis(20);
+
+/// Mi stamina, medida sin parar desde otro hilo mientras se hacen las acciones
+/// siguientes: la que se gasta se recupera en un par de segundos.
+pub struct Monitor {
+    stop: Arc<AtomicBool>,
+    thread: thread::JoinHandle<Result<(), String>>,
+}
+
+impl Monitor {
+    /// Vuelve cuando ya está midiendo.
+    pub fn start() -> Result<Self, String> {
+        let stop = Arc::new(AtomicBool::new(false));
+        let stopped = Arc::clone(&stop);
+        let (ready, started) = mpsc::channel();
+        let thread = thread::spawn(move || {
+            watch(|watch| {
+                let pawn = || watch.game.world()?.me()?.pawn;
+                let (mut low, mut high) = (f32::MAX, f32::MIN);
+                let mut samples = 0;
+                let _ = ready.send(());
+                while !stopped.load(Ordering::Relaxed) {
+                    if let Some((stamina, _)) = pawn().and_then(|pawn| watch.stamina(pawn)) {
+                        (low, high) = (low.min(stamina), high.max(stamina));
+                        samples += 1;
+                    }
+                    thread::sleep(SAMPLE);
+                }
+                println!("stamina entre {low:.0} y {high:.0} ({samples} medidas)");
+                Ok(())
+            })
+        });
+        started.recv().map_err(|_| "no pude empezar a medir")?;
+        Ok(Self { stop, thread })
+    }
+
+    pub fn report(self) -> Result<(), String> {
+        self.stop.store(true, Ordering::Relaxed);
+        self.thread.join().map_err(|_| "la medida ha fallado")?
+    }
 }
 
 /// Cuántos enemigos vivos hay y los más cercanos, con su clase.
@@ -112,6 +172,26 @@ pub fn enemies() -> Result<(), String> {
                 distance / 100.0,
                 height / 100.0
             );
+        }
+        Ok(())
+    })
+}
+
+/// Los valores de cada objeto de esa clase o de una hija, para investigar.
+pub fn show(class: &str) -> Result<(), String> {
+    watch(|watch| {
+        let named = |found: Object| watch.engine.name(found).as_deref() == Some(class);
+        let found = watch.instances(named);
+        println!("{} objetos de la clase {class}", found.len());
+        for object in found {
+            let path = watch.engine.path(object).unwrap_or_default();
+            let gone = if watch.game.destroyed(object) {
+                " (destruido)"
+            } else {
+                ""
+            };
+            println!("== {path}{gone}");
+            print!("{}", watch.reflection.describe(object));
         }
         Ok(())
     })
@@ -169,6 +249,18 @@ pub fn approach() -> Result<(), String> {
 }
 
 impl Watch<'_> {
+    /// La que dice el host que tiene.
+    fn server_stamina(&self, pawn: Object) -> Option<f32> {
+        let component = self.game.child(pawn, self.stamina_component)?;
+        self.game.float(component, self.server_stamina)
+    }
+
+    fn stamina(&self, pawn: Object) -> Option<(f32, f32)> {
+        let component = self.game.child(pawn, self.stamina_component)?;
+        let value = |offset| self.game.float(component, offset);
+        Some((value(self.stamina)?, value(self.max_stamina)?))
+    }
+
     /// Dónde está mi personaje y hacia dónde mira la cámara.
     fn me(&self, world: &World) -> Option<([f32; 3], f32)> {
         // El mundo es el mismo, pero el personaje se relee.
@@ -182,6 +274,12 @@ impl Watch<'_> {
 
     /// Todos los zombis que hay, vivos o no.
     fn zombies(&self) -> Vec<Object> {
+        self.instances(|class| class == self.zombie)
+    }
+
+    /// Los objetos en juego (no las plantillas) con alguna clase, propia o
+    /// heredada, que cumpla `wanted`.
+    fn instances(&self, wanted: impl Fn(Object) -> bool) -> Vec<Object> {
         let mut classes: HashMap<Object, bool> = HashMap::new();
         self.engine
             .objects
@@ -191,15 +289,12 @@ impl Watch<'_> {
                 let Some(header) = object.header() else {
                     return false;
                 };
-                let fits = *classes.entry(header.class).or_insert_with(|| {
-                    self.reflection
-                        .chain(header.class)
-                        .any(|class| class == self.zombie)
-                });
-                fits && self
-                    .engine
-                    .name(*object)
-                    .is_some_and(|name| !name.starts_with("Default__"))
+                let fits = *classes
+                    .entry(header.class)
+                    .or_insert_with(|| self.reflection.chain(header.class).any(&wanted));
+                fits && self.engine.name(*object).is_some_and(|name| {
+                    !name.starts_with("Default__") && !name.ends_with("_GEN_VARIABLE")
+                })
             })
             .collect()
     }

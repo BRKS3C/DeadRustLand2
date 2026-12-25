@@ -14,8 +14,7 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 use drl_engine::{
-    Engine, Header, Kind, Name, Object, Property, Reflection, function_flags, pointer,
-    property_flags, read, read_into,
+    Engine, Header, Object, Reflection, array, function_flags, pointer, property_flags,
 };
 use hudhook::windows::Win32::Foundation::HMODULE;
 use hudhook::windows::Win32::System::LibraryLoader::{
@@ -25,10 +24,8 @@ use hudhook::windows::Win32::System::LibraryLoader::{
 use hudhook::windows::core::PCWSTR;
 use tracing::info;
 
-/// Hasta dónde se entra en estructuras, arrays y subobjetos.
+/// Hasta dónde se entra en subobjetos.
 const MAX_DEPTH: usize = 3;
-/// Elementos de un array cuyos valores se anotan.
-const MAX_ELEMENTS: usize = 16;
 
 /// Qué es un objeto, según su clase.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -151,7 +148,7 @@ impl<'a> Dump<'a> {
                     "  {owner}.{} +{:#x} {}{count}{marks}",
                     property.name,
                     property.offset,
-                    self.type_name(&property),
+                    self.reflection.type_name(&property),
                 );
             }
             if role == Role::Class {
@@ -170,7 +167,7 @@ impl<'a> Dump<'a> {
             if property.flags & property_flags::PARM == 0 {
                 continue;
             }
-            let kind = self.type_name(&property);
+            let kind = self.reflection.type_name(&property);
             if property.flags & property_flags::RETURN_PARM != 0 {
                 result = format!(" -> {kind}");
                 continue;
@@ -203,25 +200,6 @@ impl<'a> Dump<'a> {
             params.join(", "),
             marks.join(" ")
         )
-    }
-
-    fn type_name(&self, property: &Property) -> String {
-        let base = property.kind.trim_end_matches("Property");
-        let of = |object: Option<Object>| object.map_or("?".into(), |o| self.name(o));
-        match self.reflection.kind(property) {
-            Kind::Object(class) | Kind::Class(class) => format!("{base}<{}>", of(class)),
-            Kind::Struct(structure) => format!("{base}<{}>", self.name(structure)),
-            Kind::Enum(Some(value)) => format!("{base}<{}>", self.name(value)),
-            Kind::Array(inner) | Kind::Set(inner) => format!("{base}<{}>", self.type_name(&inner)),
-            Kind::Map(key, value) => {
-                format!(
-                    "{base}<{}, {}>",
-                    self.type_name(&key),
-                    self.type_name(&value)
-                )
-            }
-            Kind::Bool(_) | Kind::Enum(None) | Kind::Other => base.to_string(),
-        }
     }
 
     /// Los subobjetos de cada objeto.
@@ -311,96 +289,12 @@ impl<'a> Dump<'a> {
             self.name(header.class),
             self.path(object)
         );
-        for structure in self.reflection.chain(header.class) {
-            let owner = self.name(structure);
-            for property in self.reflection.properties(structure) {
-                let label = format!("{owner}.{}", property.name);
-                self.value(out, &label, object.0, 0, &property, 0);
-            }
-        }
+        out.push_str(&self.reflection.describe(object));
         if depth < MAX_DEPTH {
             for &child in children.get(&object).into_iter().flatten() {
                 self.tree(out, child, children, seen, depth + 1);
             }
         }
-    }
-
-    /// Anota el valor de una propiedad que está en `base`. `shift` es lo que ya
-    /// se lleva avanzado dentro del objeto al entrar en sus estructuras.
-    fn value(
-        &self,
-        out: &mut String,
-        label: &str,
-        base: usize,
-        shift: usize,
-        property: &Property,
-        depth: usize,
-    ) {
-        let at = base + property.offset;
-        let offset = shift + property.offset;
-        let kind = self.reflection.kind(property);
-        let text = match &kind {
-            Kind::Struct(structure) if depth < MAX_DEPTH => {
-                for structure in self.reflection.chain(*structure) {
-                    for member in self.reflection.properties(structure) {
-                        let label = format!("{label}.{}", member.name);
-                        self.value(out, &label, at, offset, &member, depth + 1);
-                    }
-                }
-                return;
-            }
-            Kind::Array(inner) => {
-                let (data, length) = array_at(at);
-                if depth < MAX_DEPTH {
-                    for index in 0..length.min(MAX_ELEMENTS) {
-                        let label = format!("{label}[{index}]");
-                        let element = data + index * inner.size;
-                        self.value(out, &label, element, 0, inner, depth + 1);
-                    }
-                }
-                format!("[{length}]")
-            }
-            Kind::Bool(bits) => read::<1>(at + bits.byte)
-                .map_or("?".into(), |b| (b[0] & bits.mask != 0).to_string()),
-            _ => self.scalar(property, at),
-        };
-        let kind = self.type_name(property);
-        let _ = writeln!(out, "  {label} +{offset:#x} {kind} = {text}");
-    }
-
-    fn scalar(&self, property: &Property, at: usize) -> String {
-        fn number<const N: usize, T: ToString>(at: usize, parse: fn([u8; N]) -> T) -> String {
-            read(at).map_or("?".into(), |bytes| parse(bytes).to_string())
-        }
-        match property.kind.as_str() {
-            "FloatProperty" => number(at, f32::from_le_bytes),
-            "DoubleProperty" => number(at, f64::from_le_bytes),
-            "IntProperty" => number(at, i32::from_le_bytes),
-            "UInt32Property" => number(at, u32::from_le_bytes),
-            "Int64Property" => number(at, i64::from_le_bytes),
-            "UInt64Property" => number(at, u64::from_le_bytes),
-            "Int16Property" => number(at, i16::from_le_bytes),
-            "UInt16Property" => number(at, u16::from_le_bytes),
-            "Int8Property" => number(at, i8::from_le_bytes),
-            "ByteProperty" => number(at, u8::from_le_bytes),
-            "EnumProperty" if property.size == 1 => number(at, u8::from_le_bytes),
-            "EnumProperty" => number(at, i32::from_le_bytes),
-            "NameProperty" => self.name_value(at).unwrap_or_else(|| "?".into()),
-            "StrProperty" => string_at(at),
-            "ObjectProperty" | "ClassProperty" | "InterfaceProperty" => {
-                pointer(at).map_or("null".into(), |object| self.path(Object(object)))
-            }
-            _ => "?".into(),
-        }
-    }
-
-    fn name_value(&self, at: usize) -> Option<String> {
-        let bytes = read::<8>(at)?;
-        let [a, b, c, d, e, f, g, h] = bytes;
-        self.reflection.engine.names.resolve(Name {
-            id: u32::from_le_bytes([a, b, c, d]),
-            number: u32::from_le_bytes([e, f, g, h]),
-        })
     }
 
     /// El valor de una propiedad que apunta a un objeto.
@@ -418,38 +312,11 @@ impl<'a> Dump<'a> {
         let Some(property) = property else {
             return Vec::new();
         };
-        let (data, length) = array_at(object.0 + property.offset);
+        let (data, length) = array(object.0 + property.offset);
         (0..length)
             .filter_map(|index| pointer(data + index * 8).map(Object))
             .collect()
     }
-}
-
-/// Datos y número de elementos de un `TArray`. Uno sin sentido cuenta vacío.
-fn array_at(address: usize) -> (usize, usize) {
-    let data = pointer(address);
-    let length = read(address + 8).map(i32::from_le_bytes);
-    match (data, length.and_then(|n| usize::try_from(n).ok())) {
-        (Some(data), Some(length)) if length <= 1 << 20 => (data, length),
-        _ => (0, 0),
-    }
-}
-
-/// Un `FString`: un array de UTF-16 terminado en cero.
-fn string_at(address: usize) -> String {
-    let (data, length) = array_at(address);
-    let mut bytes = vec![0; length.min(256) * 2];
-    if !bytes.is_empty() && !read_into(data, &mut bytes) {
-        return "?".into();
-    }
-    let units: Vec<u16> = bytes
-        .as_chunks()
-        .0
-        .iter()
-        .map(|&c| u16::from_le_bytes(c))
-        .take_while(|&unit| unit != 0)
-        .collect();
-    format!("{:?}", String::from_utf16_lossy(&units))
 }
 
 /// `dumps/` junto a la DLL del mod (no junto al ejecutable del juego).

@@ -94,6 +94,16 @@ pub fn pointer(address: usize) -> Option<usize> {
     plausible(value).then_some(value)
 }
 
+/// Datos y número de elementos de un `TArray`. Uno sin sentido cuenta vacío.
+pub fn array(address: usize) -> (usize, usize) {
+    let data = pointer(address);
+    let length = read(address + 8).map(i32::from_le_bytes);
+    match (data, length.and_then(|n| usize::try_from(n).ok())) {
+        (Some(data), Some(length)) if length <= 1 << 20 => (data, length),
+        _ => (0, 0),
+    }
+}
+
 /// Un `FString` de hasta `max` letras: puntero al texto en UTF-16 y cuántas
 /// unidades tiene, contando el cero del final.
 pub fn fstring(address: usize, max: usize) -> Option<String> {

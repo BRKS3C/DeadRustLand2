@@ -5,6 +5,7 @@
 //! direcciones fijas, y toda lectura valida el puntero.
 
 mod call;
+mod describe;
 mod image;
 mod memory;
 mod names;
@@ -12,7 +13,7 @@ mod objects;
 mod reflection;
 
 pub use call::{Caller, Function, ProcessEventFn, Reply, Value};
-pub use memory::{attach, fstring, pointer, read, read_into, write};
+pub use memory::{array, attach, fstring, pointer, read, read_into, write};
 pub use names::{Name, NamePool};
 pub use objects::{Header, Object, ObjectArray};
 pub use reflection::{Kind, Property, Reflection, function_flags, property_flags};

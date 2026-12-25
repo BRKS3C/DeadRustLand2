@@ -21,6 +21,16 @@ pub struct Name {
     pub number: u32,
 }
 
+impl Name {
+    /// Los ocho bytes de un `FName`.
+    pub fn from_bytes(bytes: [u8; 8]) -> Self {
+        Self {
+            id: memory::u32_at(&bytes, 0),
+            number: memory::u32_at(&bytes, 4),
+        }
+    }
+}
+
 pub struct NamePool {
     pub address: usize,
 }

@@ -94,6 +94,15 @@ impl ObjectArray {
         memory::pointer(chunk + index % PER_CHUNK * ITEM_BYTES).map(Object)
     }
 
+    /// A qué apunta la referencia débil (posición y número de serie) que hay en
+    /// esa dirección, si el objeto sigue siendo el mismo.
+    pub fn weak(&self, address: usize) -> Option<Object> {
+        let bytes = memory::read::<8>(address)?;
+        let (index, serial) = (memory::u32_at(&bytes, 0), memory::u32_at(&bytes, 4));
+        let same = serial != 0 && self.serial(index) == Some(serial as i32);
+        same.then(|| self.get(index)).flatten()
+    }
+
     /// El número de serie de esa posición, con el que las referencias débiles
     /// distinguen a un objeto del que ocupó antes su sitio. Vale cero si nadie
     /// ha hecho ninguna todavía.
