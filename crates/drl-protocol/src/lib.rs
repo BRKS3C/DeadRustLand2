@@ -25,6 +25,23 @@ pub enum Command {
     Unload,
 }
 
+impl Command {
+    /// Nombre con el que se pide desde fuera del juego.
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "menu" => Some(Self::ToggleMenu),
+            "unload" => Some(Self::Unload),
+            _ => None,
+        }
+    }
+}
+
+/// Archivo por el que se dan órdenes al mod desde fuera del juego. El mod lo
+/// lee y lo borra.
+pub fn control_file() -> PathBuf {
+    data_dir().join("control.txt")
+}
+
 /// Carpeta propia del mod en el equipo (`%LOCALAPPDATA%\DeadRustLand2`).
 pub fn data_dir() -> PathBuf {
     std::env::var_os("LOCALAPPDATA")

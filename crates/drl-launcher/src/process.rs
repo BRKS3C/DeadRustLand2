@@ -71,9 +71,14 @@ pub fn has_module(pid: u32, name: &str) -> windows::core::Result<bool> {
 
 /// Indica si el proceso ya muestra una ventana.
 pub fn has_window(pid: u32) -> bool {
+    main_window(pid).is_some()
+}
+
+/// La primera ventana visible del proceso.
+pub fn main_window(pid: u32) -> Option<HWND> {
     struct Search {
         pid: u32,
-        found: bool,
+        found: Option<HWND>,
     }
 
     unsafe extern "system" fn visit(window: HWND, param: LPARAM) -> BOOL {
@@ -83,14 +88,14 @@ pub fn has_window(pid: u32) -> bool {
             let mut owner = 0;
             GetWindowThreadProcessId(window, Some(&mut owner));
             if owner == search.pid && IsWindowVisible(window).as_bool() {
-                search.found = true;
+                search.found = Some(window);
                 return false.into(); // deja de enumerar
             }
         }
         true.into()
     }
 
-    let mut search = Search { pid, found: false };
+    let mut search = Search { pid, found: None };
     // Devuelve error cuando `visit` corta la enumeración; no importa.
     // SAFETY: el puntero a `search` es válido durante toda la llamada.
     let _ = unsafe { EnumWindows(Some(visit), LPARAM(&mut search as *mut Search as isize)) };

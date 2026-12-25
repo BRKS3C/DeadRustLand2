@@ -10,6 +10,7 @@ Aquí se guardan todos los prompts de DeadRustLand2.
 | Prompt | Partes | Sirve para | Borrar cuando |
 |---|---|---|---|
 | [00-retomar.md](00-retomar.md) | 1 | Continuar en una sesión nueva | El proyecto se dé por terminado |
+| [03-fase-2/](03-fase-2/) | 4: nombres y objetos, reflexión y volcador, hilo del juego, jugadores y vida | Hablar con el motor | El menú muestre los jugadores y su vida real |
 | [02-di2save/](02-di2save/) | 3: manual, descargar y mirar, llevarlo a la tool | Estudiar di2save (no necesita el juego, salvo para probar) | Sus funciones estén repartidas en el plan |
 
 Los prompts de las fases siguientes se escriben al llegar a ellas, con lo que ya se sepa del juego.

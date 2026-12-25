@@ -21,7 +21,9 @@ Estado: "externo" = lo dice una fuente, sin comprobar por nosotros.
 | Denuvo retirado el 2025-10-23 | externo | [PCGamingWiki](https://www.pcgamingwiki.com/wiki/Dead_Island_2) |
 | Usa Epic Online Services, también en Steam (carga `EOSSDK-Win64-Shipping.dll`) | comprobado | módulos del proceso |
 | Equipo de pruebas: NVIDIA RTX 3060 | comprobado | |
-| Slint dentro del juego se ve y responde. Panel de 600×420 a 1080p: dibujar cuesta 0,1 ms (3-4 ms entero) en su hilo y subir la textura 2,6-2,7 ms (máx. 4,2) en el hilo de render. De 264 fps con el menú cerrado a 257-266 con unos 55 redibujos por segundo; quieto no redibuja | comprobado | log y prueba del usuario, 2026-12-25 |
+| Slint dentro del juego se ve y responde. Panel de 600×420 a 1080p: dibujar cuesta 0,1 ms (3-4 ms entero) en su hilo y subir la textura 2,6-2,7 ms (máx. 4,2) en el hilo de render. Quieto no redibuja. Con animación continua (60 redibujos/s): 258 fps frente a 280 en el menú principal. En partida, unos 227 frente a 242 | comprobado | log, 2026-12-25 |
+| En los menús el juego muestra su puntero (una flecha roja), que es un puntero de Windows propio; en partida lo oculta | comprobado | capturas, 2026-12-25 |
+| "Continuar partida" en tipo "Individual" carga sin funciones online; después pide `F` para entrar | comprobado | 2026-12-25 |
 
 ### Motor (para `drl-engine`)
 
@@ -62,7 +64,8 @@ Versión 0.12.0 (2026-05-13), de Steffen André Langnes. Gratuita pero sin códi
 | Prompts divididos en partes y graphify para consultar el código (2026-12-25) | Ahorrar tokens |
 | Lista de objetos generada desde el juego | Sigue las actualizaciones y no depende de los CSV de di2save |
 | Para ayudar a un host, la vía segura es que tenga el mod | En Unreal el host tiene la autoridad |
-| El menú dibuja su puntero solo si Windows no muestra el suyo (`GetCursorInfo`) (2026-12-25, **sin comprobar**) | El usuario veía dos flechas superpuestas |
+| El menú dibuja su puntero solo si Windows no muestra el suyo (`GetCursorInfo`) (2026-12-25) | El usuario veía dos flechas superpuestas. Comprobado en menú principal, partida y pausa |
+| Las pruebas en el juego las hace Claude con `drl-remote` siempre que se pueda (2026-12-25) | El usuario no quiere tener que estar delante del PC |
 
 ## Preguntas abiertas
 

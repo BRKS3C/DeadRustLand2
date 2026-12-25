@@ -25,6 +25,8 @@ export component TestPanel inherits Window {
 
         Text {
             text: root.status;
+            // Alto fijo de dos líneas: si no, los controles saltan al llegar el texto.
+            height: 40px;
             color: #b4b4c0;
             wrap: word-wrap;
         }

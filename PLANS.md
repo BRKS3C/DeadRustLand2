@@ -15,6 +15,7 @@ crates/
   drl-agent/      DLL que se carga en el juego: overlay, cola del hilo del juego, red.
   drl-save/       Leer y editar partidas con el juego cerrado.
   drl-launcher/   .exe: encuentra el juego, carga el mod y sirve de panel externo.
+  drl-remote/     Herramienta de pruebas: maneja el juego desde la terminal. No es parte del mod.
 prompts/          Prompts del proyecto.
 ```
 
@@ -96,7 +97,7 @@ Ambas usan un código de sala, para que solo quien tú quieras pueda mandarte co
 | # | Fase | Contenido | Hecho cuando |
 |---|---|---|---|
 | 0 | Planificación | Investigación y documentos | ✅ |
-| 1 | Cargar el mod | Workspace, DLL, inyector, log, overlay DX12, prueba de Slint | Una tecla abre el menú dentro del juego y sigue ahí al cargar un nivel |
+| 1 | Cargar el mod | Workspace, DLL, inyector, log, overlay DX12, prueba de Slint | ✅ |
 | 2 | Hablar con el motor | Firmas, nombres, objetos, reflexión, ProcessEvent, cola del hilo del juego, volcador | El menú muestra la lista de jugadores y su vida real |
 | 3 | Mods básicos e interfaz | Godmode, noclip, munición, sin recarga, stamina, durabilidad, velocidad; modelos de interfaz y mando | Funcionan en solitario y como host, con teclado y con mando, y se pueden apagar |
 | 4 | Objetos y progreso en vivo | Lo de di2save, sin cerrar el juego | Un arma con las mejoras elegidas aparece en el inventario o en el suelo y sigue tras reiniciar |

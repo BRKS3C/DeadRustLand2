@@ -20,6 +20,24 @@ Pasos para las tareas que se repiten. Las que dependen de código aún no escrit
 5. Regístralo. El menú, el panel y la red lo recogen solos.
 6. Pruébalo (ver "Probar en cooperativo") y anótalo en `PROGRESS.md`.
 
+## Probar en el juego sin el usuario
+
+`drl-remote.exe` (raíz del proyecto, junto a `drl-launcher.exe`) ejecuta las acciones en orden:
+
+```
+drl-remote state
+drl-remote load wait:1500 key:menu wait:2500 shot:captura.png
+drl-remote unload          # antes de copiar una drl_agent.dll nueva
+```
+
+Acciones: `state`, `load`, `unload`, `key:menu|esc|enter|tab|f...`, `text:...`, `move:x,y`, `click:x,y`, `drag:x1,y1,x2,y2`, `wheel:x,y,n`, `rel:dx,dy`, `wait:ms`, `shot:f.png` (mitad de tamaño: multiplica por 2 lo que midas) y `shot:f.png@x,y,ancho,alto` (tamaño real).
+
+- Requiere la sesión de Windows desbloqueada. Toma el teclado y el ratón.
+- Haz una captura antes de pulsar nada y otra después: el juego puede no estar donde lo dejaste.
+- Capturas fuera del repositorio. Para que el usuario las vea, envíaselas.
+- No toques nada que cambie ajustes o partida más allá de lo que la prueba pida; usa "Individual" y deja el juego pausado o en el menú.
+- Compilar: copia también `target\release\drl-remote.exe` a la raíz.
+
 ## Ver una pantalla de Slint sin el juego
 
 `cargo run -p drl-ui --example preview -- salida.bmp [escala] [acciones...]`

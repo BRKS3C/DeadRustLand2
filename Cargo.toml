@@ -5,6 +5,7 @@ members = [
     "crates/drl-ui",
     "crates/drl-agent",
     "crates/drl-launcher",
+    "crates/drl-remote",
 ]
 
 [workspace.package]
@@ -15,6 +16,7 @@ publish = false
 
 [workspace.dependencies]
 drl-protocol = { path = "crates/drl-protocol" }
+drl-launcher = { path = "crates/drl-launcher" }
 drl-ui = { path = "crates/drl-ui" }
 # El commit es el arreglo de la fuga de memoria al actualizar texturas,
 # posterior a la 0.9.3. Volver a crates.io cuando salga la versión siguiente.

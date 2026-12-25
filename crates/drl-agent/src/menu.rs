@@ -3,6 +3,7 @@
 use std::fs;
 use std::mem::size_of;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
 
 use drl_protocol::{Command, MENU_KEY};
 use hudhook::imgui::{Condition, Context, Io, Ui};
@@ -19,6 +20,9 @@ use tracing::{info, warn};
 use crate::slint_panel::SlintPanel;
 use crate::stats::{Stats, View};
 
+/// Cada cuánto se miran las órdenes que llegan de fuera.
+const CONTROL_PERIOD: Duration = Duration::from_millis(250);
+
 pub struct Menu {
     visible: bool,
     /// La tecla del menú se ha pulsado y aún no se ha atendido.
@@ -27,6 +31,7 @@ pub struct Menu {
     show_slint: bool,
     /// Si Windows enseñaba su puntero la última vez que se miró con el menú abierto.
     windows_cursor: Option<bool>,
+    control_checked: Instant,
     slint: SlintPanel,
     stats: Stats,
 }
@@ -39,6 +44,7 @@ impl Default for Menu {
             unload_requested: false,
             show_slint: true,
             windows_cursor: None,
+            control_checked: Instant::now(),
             slint: SlintPanel::default(),
             stats: Stats::default(),
         }
@@ -55,6 +61,29 @@ impl Menu {
                 // Se quita antes del próximo fotograma, con el contexto de imgui
                 // a mano para guardar la posición de las ventanas.
                 self.unload_requested = true;
+            }
+        }
+    }
+
+    /// Órdenes que llegan de fuera del juego por el archivo de control.
+    fn external_commands(&mut self) {
+        if self.control_checked.elapsed() < CONTROL_PERIOD {
+            return;
+        }
+        self.control_checked = Instant::now();
+        let path = drl_protocol::control_file();
+        let Ok(text) = fs::read_to_string(&path) else {
+            return;
+        };
+        // Si no se puede borrar, no se obedece: se repetiría sin parar.
+        if let Err(e) = fs::remove_file(&path) {
+            warn!("no pude borrar el archivo de control: {e}");
+            return;
+        }
+        for name in text.split_whitespace() {
+            match Command::from_name(name) {
+                Some(command) => self.run(command),
+                None => warn!("orden desconocida: {name}"),
             }
         }
     }
@@ -114,11 +143,14 @@ impl ImguiRenderLoop for Menu {
         if let Ok(layout) = fs::read_to_string(drl_protocol::menu_layout()) {
             ctx.load_ini_settings(&layout);
         }
+        // Una orden que quedó sin atender no es para esta carga.
+        let _ = fs::remove_file(drl_protocol::control_file());
         self.slint.initialize(ctx.io().display_size[1], render);
         info!("overlay DirectX 12 listo");
     }
 
     fn before_render<'a>(&'a mut self, ctx: &mut Context, render: &'a mut dyn RenderContext) {
+        self.external_commands();
         ctx.io_mut().mouse_draw_cursor = self.needs_own_cursor();
 
         // imgui avisa unos segundos después de mover una ventana.

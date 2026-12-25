@@ -777,6 +777,16 @@ name = "drl-protocol"
 version = "0.1.0"
 
 [[package]]
+name = "drl-remote"
+version = "0.1.0"
+dependencies = [
+ "drl-launcher",
+ "drl-protocol",
+ "png",
+ "windows",
+]
+
+[[package]]
 name = "drl-ui"
 version = "0.1.0"
 dependencies = [

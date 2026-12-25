@@ -1,12 +1,11 @@
 //! Arranca o espera a Dead Island 2 y carga el mod dentro.
 
-mod process;
-
 use std::io::BufRead;
 use std::process::ExitCode;
 use std::thread;
 use std::time::Duration;
 
+use drl_launcher::process;
 use drl_protocol::{AGENT_DLL, GAME_PROCESS, MENU_KEY};
 
 /// Dirección con la que Steam arranca el juego.
