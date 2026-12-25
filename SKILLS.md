@@ -108,7 +108,7 @@ Pedido por el usuario (2026-12-25): los mods se prueban **siempre** en salas pú
 1. Entra en una sala pública en la que haya alguien: únete a la de otro o abre la tuya como "Pública" y espera. `drl-remote play` hoy solo entra en "Individual": hay que ampliarlo.
 2. Si con un matazombis no aparece gente, prueba con el otro (el usuario tiene dos activos).
 3. Si no aparece nadie con ninguno, prueba en solitario, anótalo como "sin probar en público" y díselo.
-4. Con desconocidos, solo mods sobre tu propio personaje. Lo que actúe sobre otros jugadores o cambie la partida de todos (trolleos, aplicar un mod a otro, hordas, matar zombis, cámara lenta) solo con gente que haya aceptado.
+4. **No se prueban opciones de troleo** ni lo que cambie la partida de todos (hordas, matar zombis, cámara lenta): eso, cuando haya un amigo. Sobre otro jugador, solo godmode y traerlo junto a ti: una vez, fuera de combate y dejándolo como estaba (godmode apagado, devuelto a su sitio). Sobre tu personaje, cualquier mod de ayuda.
 5. Los nombres de otros jugadores no van a los documentos ni al repositorio.
 6. Al acabar, apaga el mod y sal al menú. Con gente en la sala, no cuentes con que la pausa detenga el juego (sin comprobar).
 

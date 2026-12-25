@@ -12,4 +12,4 @@ Requiere la parte 5. Lee `PLANS.md` ("Mando") y la combinación elegida en `MEMO
 - PlayStation: el juego usa además `libScePad.dll`. Sin comprobar si con XInput basta (Steam Input).
 - Atajos (modificador más botón), configurables desde el menú y con aviso en pantalla.
 - Pruebas sin mando: acciones `pad:...` en `drl-remote` que el mod trate como pulsaciones. El mando de verdad solo lo puede probar el usuario: dale los pasos.
-- **Cierre:** comprobar en sala pública que cada mod se enciende y se apaga con teclado y con mando, y actualizar la tabla de mods de `PROGRESS.md`. Aplicar mods a otro jugador queda "sin probar" hasta que haya un amigo que acepte.
+- **Cierre:** comprobar en sala pública que cada mod se enciende y se apaga con teclado y con mando, y actualizar la tabla de mods de `PROGRESS.md`. Sobre otro jugador, en público solo godmode y teletransporte; lo demás queda "sin probar" hasta que haya un amigo.
