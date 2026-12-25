@@ -51,8 +51,10 @@ Comprobado en el juego el 2026-12-25.
 Leído del volcado en una partida individual (2026-12-25).
 
 - Jugadores: `GameStateBase.PlayerArray` → `PlayerState.PawnPrivate` (el personaje; por ejemplo `BP_Rogue_Female_C`, que hereda de `DIPlayerCharacter` y `DICharacter`). Nombre en `PlayerState.PlayerNamePrivate`.
-- Vida: `DICharacter.HealthComponent` → `SimpleHealthComponent`, con `Health`, `MaxHealth` (ambos replicados) y `bInvincible`. Leídos 2808 de 2808. **Sin comprobar** que `Health` baje al recibir daño.
-- `IsDead` y `GetHealthFrac` del componente responden al llamarlas (`false` y `1.0` con la vida llena). Útiles y sin probar: `AddGodModeReason(Name)`, `RemoveGodModeReason(Name)`, `SetHealth`, `SetMaxHealth`, `AuthorityAddHealth`; y en `DamageableComponent`: `bDead`, `Kill`, `Resurrect`.
+- Vida: `DICharacter.HealthComponent` → `SimpleHealthComponent`, con `Health`, `MaxHealth` (ambos replicados) y `bInvincible`. `Health` baja al recibir daño y coincide con el HUD (comprobado el 2026-12-25 en solitario).
+- `IsDead` y `GetHealthFrac` del componente responden al llamarlas y siguen a la vida: al morir, `true` y `0`. Útiles y sin probar: `AddGodModeReason(Name)`, `RemoveGodModeReason(Name)`, `SetHealth`, `SetMaxHealth`, `AuthorityAddHealth`; y en `DamageableComponent`: `bDead`, `Kill`, `Resurrect`.
+- El HUD solo enseña la vida (arriba a la izquierda) en combate o con daño.
+- El nombre de un jugador puede llevar símbolos fuera de Latin-1; la fuente por defecto de imgui los pinta como `?`. La interfaz de la fase 3 necesita una fuente que los tenga.
 - Atributos del personaje (vida máxima, regeneración...): en el `PlayerState`, componente `CharacterAttributes` (`PlayerCharacterAttributesComponent`).
 
 De DI2-model-swap, sin comprobar:

@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use drl_protocol::{Command, MENU_KEY};
-use hudhook::imgui::{Condition, Context, Io, Ui};
+use hudhook::imgui::{Condition, Context, Io, ProgressBar, Ui};
 use hudhook::windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use hudhook::windows::Win32::UI::Input::KeyboardAndMouse::{
     GetKeyboardLayout, MAPVK_VK_TO_CHAR, MapVirtualKeyExW,
@@ -19,11 +19,14 @@ use tracing::{info, warn};
 
 use crate::engine_thread::{EngineThread, Request};
 use crate::game_thread;
+use crate::players::{Photo, Roster};
 use crate::slint_panel::SlintPanel;
 use crate::stats::{Stats, View};
 
 /// Cada cuánto se miran las órdenes que llegan de fuera.
 const CONTROL_PERIOD: Duration = Duration::from_millis(250);
+/// A partir de cuánto se avisa de que la foto de los jugadores es vieja.
+const STALE: Duration = Duration::from_secs(2);
 
 pub struct Menu {
     visible: bool,
@@ -62,7 +65,6 @@ impl Menu {
             Command::ToggleMenu => self.visible = !self.visible,
             Command::Inspect => self.engine.send(Request::Inspect),
             Command::Dump => self.engine.send(Request::Dump),
-            Command::Health => self.engine.send(Request::Health),
             Command::Unload => {
                 self.visible = false;
                 // Se quita antes del próximo fotograma, con el contexto de imgui
@@ -207,10 +209,9 @@ impl ImguiRenderLoop for Menu {
                     ui.text(format!("Versión {}", drl_protocol::VERSION));
                     ui.text(format!("Tecla {MENU_KEY} : abrir y cerrar el menú"));
                     ui.separator();
+                    draw_players(ui, self.engine.roster());
+                    ui.separator();
                     ui.checkbox("Panel de prueba en Slint", &mut self.show_slint);
-                    if ui.button("Anotar la vida en el log") {
-                        command = Some(Command::Health);
-                    }
                     if ui.button("Anotar objetos en el log") {
                         command = Some(Command::Inspect);
                     }
@@ -229,6 +230,7 @@ impl ImguiRenderLoop for Menu {
         if let Some(command) = command {
             self.run(command);
         }
+        self.engine.roster().watch(self.visible);
 
         let view = match (self.visible, self.show_slint) {
             (false, _) => View::Closed,
@@ -246,6 +248,39 @@ impl ImguiRenderLoop for Menu {
             MessageFilter::InputAll
         } else {
             MessageFilter::empty()
+        }
+    }
+}
+
+/// La lista de jugadores y la vida de cada uno.
+fn draw_players(ui: &Ui, roster: &Roster) {
+    ui.text("Jugadores");
+    match &*roster.photo() {
+        Photo::Pending => ui.text_disabled("buscando..."),
+        Photo::Failed(reason) => ui.text_disabled(reason),
+        Photo::Taken { players, at } => {
+            for player in players {
+                ui.text(&player.name);
+                let Some(vitals) = &player.vitals else {
+                    ui.text_disabled("sin personaje");
+                    continue;
+                };
+                let dead = if vitals.dead { " - muerto" } else { "" };
+                let text = format!(
+                    "{:.0} / {:.0} ({:.0} %){dead}",
+                    vitals.health.ceil(),
+                    vitals.max_health,
+                    vitals.fraction * 100.0,
+                );
+                ProgressBar::new(vitals.fraction)
+                    .size([260.0, 0.0])
+                    .overlay_text(text)
+                    .build(ui);
+            }
+            let age = at.elapsed();
+            if age > STALE {
+                ui.text_disabled(format!("sin actualizar desde hace {} s", age.as_secs()));
+            }
         }
     }
 }

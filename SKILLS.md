@@ -44,13 +44,16 @@ drl-remote cmd:inspect     # anota en el log lo que hay en el motor
 drl-remote win:steam shot:aviso.png    # ver un aviso de Steam
 ```
 
-Acciones: `state`, `win:steam`, `win:game`, `load`, `unload`, `cmd:orden` (las de `Command::from_name`), `key:menu|esc|enter|tab|f...`, `text:...`, `move:x,y`, `click:x,y`, `drag:x1,y1,x2,y2`, `wheel:x,y,n`, `rel:dx,dy`, `wait:ms`, `shot:f.png` (mitad de tamaño: multiplica por 2 lo que midas) y `shot:f.png@x,y,ancho,alto` (tamaño real).
+Acciones: `state`, `win:steam`, `win:game`, `load`, `unload`, `cmd:orden` (las de `Command::from_name`), `key:menu|esc|enter|tab|space|shift|ctrl|f...`, `hold:tecla,ms` (varias con `+`: `hold:shift+w,2000`), `text:...`, `move:x,y`, `click:x,y`, `drag:x1,y1,x2,y2`, `wheel:x,y,n`, `rel:dx,dy`, `wait:ms`, `shot:f.png` (mitad de tamaño: multiplica por 2 lo que midas) y `shot:f.png@x,y,ancho,alto` (tamaño real).
 
 - Requiere la sesión de Windows desbloqueada. Toma el teclado y el ratón.
 - Si algo no avanza, mira `state`: lista las ventanas de Steam a la vista. Acepta tú sus avisos (el usuario no suele estar): `win:steam`, captura, léelo y pulsa. Antes de pulsar, lee qué pide: nada que cueste dinero sin preguntarle. Un conflicto de partida en Steam Cloud se resuelve sin preguntar (le da igual).
 - Una ventana de administrador (`state` lo dice) no admite entrada de `drl-remote`: solo puede aceptarla el usuario.
 - Si algo bloquea las pruebas y el usuario no está, no esperes: crea lo que haga falta (una acción de `drl-remote`, un script) y apúntalo aquí. Lo que cueste dinero y quitar protecciones del PC se le preguntan; mientras, sigue con otra cosa.
 - Haz una captura antes de pulsar nada y otra después: el juego puede no estar donde lo dejaste.
+- La partida sigue mientras el menú del mod está abierto, y los zombis atacan. Antes de dejarla o de repetir pruebas largas, pausa con `key:esc`.
+- Para recibir daño: desde el vestíbulo del hotel Halperin, sal por la puerta iluminada y sigue recto; fuera hay zombis. Al morir, `key:enter` reaparece en la entrada.
+- Girar: `rel:600,0` es media vuelta.
 - Capturas fuera del repositorio. Son para que tú compruebes en directo que lo probado funciona: no se las mandes al usuario salvo que las pida.
 - No toques nada que cambie ajustes o partida más allá de lo que la prueba pida; usa "Individual" y deja el juego pausado o en el menú.
 - Compilar: copia también `target\release\drl-remote.exe` a la raíz.

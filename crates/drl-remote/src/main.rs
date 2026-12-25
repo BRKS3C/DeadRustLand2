@@ -9,8 +9,10 @@
 //!   las acciones siguientes (al empezar, la del juego).
 //! - `load` / `unload`: cargar o quitar el mod.
 //! - `cmd:NOMBRE`: dar una orden al mod cargado (por ejemplo, `cmd:inspect`).
-//! - `key:NOMBRE`: `menu`, `esc`, `enter`, `tab`, `space`, `up`, `down`,
-//!   `left`, `right` o un solo carácter.
+//! - `key:NOMBRE`: `menu`, `esc`, `enter`, `tab`, `space`, `shift`, `ctrl`,
+//!   `up`, `down`, `left`, `right` o un solo carácter.
+//! - `hold:NOMBRE,ms`: mantenerla pulsada; varias a la vez con `+`
+//!   (`hold:shift+w,2000`).
 //! - `text:HOLA`: escribir.
 //! - `move:x,y`, `click:x,y`, `drag:x1,y1,x2,y2`, `wheel:x,y,muescas`.
 //! - `rel:dx,dy`: mover el ratón en relativo (cuando el juego lo tiene atrapado).
@@ -62,6 +64,14 @@ fn run(action: &str, target: &mut Target) -> Result<(), String> {
             thread::sleep(Duration::from_millis(millis));
         }
         "key" => input::key(&Window::in_front(*target)?, argument)?,
+        "hold" => {
+            let (keys, millis) = argument
+                .rsplit_once(',')
+                .ok_or("se esperaba hold:tecla,ms")?;
+            let millis = millis.parse().map_err(|_| "se esperaba hold:tecla,ms")?;
+            let time = Duration::from_millis(millis);
+            input::hold(&Window::in_front(*target)?, keys, time)?;
+        }
         "text" => {
             Window::in_front(*target)?;
             input::text(argument)?;

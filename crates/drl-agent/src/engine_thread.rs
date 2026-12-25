@@ -1,16 +1,17 @@
 //! Hilo propio que lee el motor, para no frenar el juego mientras busca. Solo
 //! lee memoria: las llamadas al juego se dejan para su hilo (`game_thread`).
+//! Mientras el menú está abierto, pide cada poco una foto de los jugadores.
 
 use std::collections::HashMap;
 use std::sync::Arc;
-use std::sync::mpsc::{self, Sender};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use drl_engine::{Engine, Object, Reflection};
 use tracing::{error, info, warn};
 
-use crate::players::Players;
+use crate::players::{Players, Roster};
 use crate::{dump, game_thread};
 
 /// Clases de las que se anotan las instancias, para ver dónde está el juego.
@@ -19,6 +20,11 @@ const WATCHED: [&str; 4] = ["World", "PlayerController", "PlayerState", "GameSta
 const SAMPLES: usize = 8;
 /// Cuánto se espera para ver qué pasa por el gancho recién puesto.
 const HOOK_CHECK: Duration = Duration::from_millis(500);
+/// Cada cuánto se refrescan los jugadores mientras se miran.
+const REFRESH: Duration = Duration::from_millis(250);
+/// Si no se pueden mirar, cuánto se espera antes de volver a intentarlo: la
+/// búsqueda es cara.
+const RETRY: Duration = Duration::from_secs(5);
 
 /// Trabajo que se le puede pedir al hilo.
 #[derive(Debug, Clone, Copy)]
@@ -27,14 +33,13 @@ pub enum Request {
     Inspect,
     /// Escribir el volcado en `dumps/`.
     Dump,
-    /// Anotar la vida de los jugadores, preguntándosela al juego.
-    Health,
 }
 
 #[derive(Default)]
 pub struct EngineThread {
     requests: Option<Sender<Request>>,
     thread: Option<JoinHandle<()>>,
+    roster: Arc<Roster>,
 }
 
 impl EngineThread {
@@ -42,37 +47,13 @@ impl EngineThread {
     pub fn start(&mut self) {
         self.stop();
         let (requests, received) = mpsc::channel();
+        let worker = Worker {
+            roster: Arc::clone(&self.roster),
+            ..Worker::default()
+        };
         let spawned = thread::Builder::new()
             .name("drl-engine".into())
-            .spawn(move || {
-                let mut engine = None;
-                let mut players = None;
-                for request in received {
-                    // Si falló (por ejemplo, el juego aún cargaba), se reintenta.
-                    engine = engine.or_else(find);
-                    let Some(engine) = &engine else {
-                        continue;
-                    };
-                    if !game_thread::installed()
-                        && let Err(e) = hook(engine)
-                    {
-                        error!("sin hilo del juego: {e}");
-                    }
-                    match request {
-                        Request::Inspect => report(engine),
-                        Request::Dump => {
-                            if let Err(e) = dump::run(engine) {
-                                error!("volcado cancelado: {e}");
-                            }
-                        }
-                        Request::Health => {
-                            if let Err(e) = health(engine, &mut players) {
-                                error!("no puedo mirar la vida: {e}");
-                            }
-                        }
-                    }
-                }
-            });
+            .spawn(move || worker.run(received));
         match spawned {
             Ok(thread) => {
                 self.thread = Some(thread);
@@ -81,6 +62,11 @@ impl EngineThread {
             }
             Err(e) => warn!("no pude crear el hilo del motor: {e}"),
         }
+    }
+
+    /// La foto de los jugadores.
+    pub fn roster(&self) -> &Roster {
+        &self.roster
     }
 
     pub fn send(&self, request: Request) {
@@ -97,6 +83,100 @@ impl EngineThread {
         {
             warn!("el hilo del motor terminó mal");
         }
+    }
+}
+
+/// Lo que el hilo guarda entre una petición y otra.
+#[derive(Default)]
+struct Worker {
+    roster: Arc<Roster>,
+    engine: Option<Engine>,
+    players: Option<Arc<Players>>,
+    /// Cuándo falló el último refresco.
+    failed: Option<Instant>,
+}
+
+impl Worker {
+    /// Atiende peticiones hasta que se cierre el canal.
+    fn run(mut self, requests: Receiver<Request>) {
+        loop {
+            match requests.recv_timeout(REFRESH) {
+                Ok(request) => self.attend(request),
+                Err(RecvTimeoutError::Timeout) if self.roster.watched() => self.refresh(),
+                Err(RecvTimeoutError::Timeout) => {}
+                Err(RecvTimeoutError::Disconnected) => return,
+            }
+        }
+    }
+
+    /// El motor, buscado y con el hilo del juego enganchado. Si no se encontró
+    /// (por ejemplo, el juego aún cargaba), se vuelve a buscar la próxima vez.
+    fn engine(&mut self) -> Option<&Engine> {
+        if self.engine.is_none() {
+            self.engine = find();
+        }
+        let engine = self.engine.as_ref()?;
+        if !game_thread::installed()
+            && let Err(e) = hook(engine)
+        {
+            error!("sin hilo del juego: {e}");
+        }
+        Some(engine)
+    }
+
+    fn attend(&mut self, request: Request) {
+        let Some(engine) = self.engine() else {
+            return;
+        };
+        match request {
+            Request::Inspect => report(engine),
+            Request::Dump => {
+                if let Err(e) = dump::run(engine) {
+                    error!("volcado cancelado: {e}");
+                }
+            }
+        }
+    }
+
+    /// Pide una foto nueva de los jugadores. Lo que falle queda en la propia
+    /// foto, y en el log solo la primera vez.
+    fn refresh(&mut self) {
+        if self.failed.is_some_and(|at| at.elapsed() < RETRY) {
+            return;
+        }
+        self.failed = None;
+        if let Err(e) = self.ask_players() {
+            if self.roster.fail(&e) {
+                error!("no puedo mirar los jugadores: {e}");
+            }
+            self.failed = Some(Instant::now());
+        }
+    }
+
+    /// Deja en el hilo del juego la orden de tomar la foto.
+    fn ask_players(&mut self) -> Result<(), String> {
+        let players = match &self.players {
+            Some(players) => Arc::clone(players),
+            None => {
+                let start = Instant::now();
+                let engine = self.engine().ok_or("motor no encontrado")?;
+                let reflection = Reflection::new(engine)?;
+                let prepared = Players::prepare(&reflection, reflection.caller()?)?;
+                info!("jugadores preparados en {} ms", start.elapsed().as_millis());
+                Arc::clone(self.players.insert(Arc::new(prepared)))
+            }
+        };
+        let roster = Arc::clone(&self.roster);
+        game_thread::run(move || {
+            // SAFETY: las órdenes de `game_thread` se ejecutan en el hilo del juego.
+            match unsafe { players.read() } {
+                Some(list) => roster.publish(list),
+                // Normal mientras carga un mapa: no va al log.
+                None => {
+                    roster.fail("no llego a la lista de jugadores");
+                }
+            }
+        })
     }
 }
 
@@ -153,27 +233,6 @@ fn hook(engine: &Engine) -> Result<(), String> {
         game_thread::release();
         Err("lo enganchado no recibe funciones: no era ProcessEvent".into())
     }
-}
-
-/// Deja en el hilo del juego la orden de anotar la vida.
-fn health(engine: &Engine, players: &mut Option<Arc<Players>>) -> Result<(), String> {
-    let players = match players {
-        Some(players) => players,
-        None => {
-            let start = Instant::now();
-            let reflection = Reflection::new(engine)?;
-            let prepared = Players::prepare(&reflection, reflection.caller()?)?;
-            info!("jugadores preparados en {} ms", start.elapsed().as_millis());
-            players.insert(Arc::new(prepared))
-        }
-    };
-    let players = Arc::clone(players);
-    game_thread::run(move || {
-        let start = Instant::now();
-        // SAFETY: las órdenes de `game_thread` se ejecutan en el hilo del juego.
-        unsafe { players.log_health() };
-        info!("{} µs en el hilo del juego", start.elapsed().as_micros());
-    })
 }
 
 fn report(engine: &Engine) {

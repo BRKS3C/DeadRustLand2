@@ -9,7 +9,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE, MAPVK_VK_TO_CHAR, MAPVK_VK_TO_VSC,
     MOUSE_EVENT_FLAGS, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, MOUSEEVENTF_MOVE,
     MOUSEEVENTF_WHEEL, MOUSEINPUT, MapVirtualKeyExW, SendInput, VIRTUAL_KEY, VK_DOWN, VK_ESCAPE,
-    VK_LEFT, VK_MENU, VK_RETURN, VK_RIGHT, VK_SPACE, VK_TAB, VK_UP,
+    VK_LCONTROL, VK_LEFT, VK_LSHIFT, VK_MENU, VK_RETURN, VK_RIGHT, VK_SPACE, VK_TAB, VK_UP,
 };
 use windows::Win32::UI::WindowsAndMessaging::{GetWindowThreadProcessId, SetCursorPos};
 
@@ -63,7 +63,30 @@ pub fn tap_alt() {
     let _ = send(keyboard(VK_MENU, 0, KEYEVENTF_KEYUP));
 }
 
+/// Pulsa las teclas a la vez (`shift+w`), las mantiene ese tiempo y las suelta.
+pub fn hold(window: &Window, names: &str, time: Duration) -> Result<(), String> {
+    let keys = names
+        .split('+')
+        .map(|name| find_key(window, name))
+        .collect::<Result<Vec<_>, _>>()?;
+    for &(key, scan, flags) in &keys {
+        send(keyboard(key, scan, flags))?;
+    }
+    thread::sleep(time);
+    for &(key, scan, flags) in keys.iter().rev() {
+        send(keyboard(key, scan, flags | KEYEVENTF_KEYUP))?;
+    }
+    thread::sleep(STEP);
+    Ok(())
+}
+
+/// Un toque corto.
 pub fn key(window: &Window, name: &str) -> Result<(), String> {
+    hold(window, name, STEP)
+}
+
+/// El código, el código de hardware y las marcas de una tecla por su nombre.
+fn find_key(window: &Window, name: &str) -> Result<(VIRTUAL_KEY, u16, KEYBD_EVENT_FLAGS), String> {
     // SAFETY: solo consulta la distribución de teclado de la ventana.
     let layout = unsafe { GetKeyboardLayout(GetWindowThreadProcessId(window.handle, None)) };
     // La tecla que escribe el carácter, buscada igual que lo hace el mod.
@@ -81,6 +104,8 @@ pub fn key(window: &Window, name: &str) -> Result<(), String> {
         "enter" => (Some(VK_RETURN), false),
         "tab" => (Some(VK_TAB), false),
         "space" => (Some(VK_SPACE), false),
+        "shift" => (Some(VK_LSHIFT), false),
+        "ctrl" => (Some(VK_LCONTROL), false),
         "up" => (Some(VK_UP), true),
         "down" => (Some(VK_DOWN), true),
         "left" => (Some(VK_LEFT), true),
@@ -101,11 +126,7 @@ pub fn key(window: &Window, name: &str) -> Result<(), String> {
     } else {
         KEYBD_EVENT_FLAGS(0)
     };
-    send(keyboard(key, scan, flags))?;
-    thread::sleep(STEP);
-    send(keyboard(key, scan, flags | KEYEVENTF_KEYUP))?;
-    thread::sleep(STEP);
-    Ok(())
+    Ok((key, scan, flags))
 }
 
 pub fn text(text: &str) -> Result<(), String> {

@@ -98,7 +98,7 @@ Ambas usan un código de sala, para que solo quien tú quieras pueda mandarte co
 |---|---|---|---|
 | 0 | Planificación | Investigación y documentos | ✅ |
 | 1 | Cargar el mod | Workspace, DLL, inyector, log, overlay DX12, prueba de Slint | ✅ |
-| 2 | Hablar con el motor | Firmas, nombres, objetos, reflexión, ProcessEvent, cola del hilo del juego, volcador | El menú muestra la lista de jugadores y su vida real |
+| 2 | Hablar con el motor | Firmas, nombres, objetos, reflexión, ProcessEvent, cola del hilo del juego, volcador | ✅ |
 | 3 | Mods básicos e interfaz | Godmode, noclip, munición, sin recarga, stamina, durabilidad, velocidad; modelos de interfaz y mando | Funcionan en solitario y como host, con teclado y con mando, y se pueden apagar |
 | 4 | Objetos y progreso en vivo | Lo de di2save, sin cerrar el juego | Un arma con las mejoras elegidas aparece en el inventario o en el suelo y sigue tras reiniciar |
 | 5 | Cooperativo | Elegir jugador, permisos, envío de órdenes | Ayudas a un amigo que es host |
