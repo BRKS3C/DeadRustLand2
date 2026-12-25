@@ -21,6 +21,8 @@ pub const MENU_KEY: char = '\'';
 pub enum Command {
     /// Abrir o cerrar el menú del juego.
     ToggleMenu,
+    /// Anotar en el log lo que hay ahora en el motor.
+    Inspect,
     /// Quitar el mod del juego y dejarlo como estaba.
     Unload,
 }
@@ -30,6 +32,7 @@ impl Command {
     pub fn from_name(name: &str) -> Option<Self> {
         match name {
             "menu" => Some(Self::ToggleMenu),
+            "inspect" => Some(Self::Inspect),
             "unload" => Some(Self::Unload),
             _ => None,
         }

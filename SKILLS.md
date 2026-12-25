@@ -28,9 +28,10 @@ Pasos para las tareas que se repiten. Las que dependen de código aún no escrit
 drl-remote state
 drl-remote load wait:1500 key:menu wait:2500 shot:captura.png
 drl-remote unload          # antes de copiar una drl_agent.dll nueva
+drl-remote cmd:inspect     # anota en el log lo que hay en el motor
 ```
 
-Acciones: `state`, `load`, `unload`, `key:menu|esc|enter|tab|f...`, `text:...`, `move:x,y`, `click:x,y`, `drag:x1,y1,x2,y2`, `wheel:x,y,n`, `rel:dx,dy`, `wait:ms`, `shot:f.png` (mitad de tamaño: multiplica por 2 lo que midas) y `shot:f.png@x,y,ancho,alto` (tamaño real).
+Acciones: `state`, `load`, `unload`, `cmd:orden` (las de `Command::from_name`), `key:menu|esc|enter|tab|f...`, `text:...`, `move:x,y`, `click:x,y`, `drag:x1,y1,x2,y2`, `wheel:x,y,n`, `rel:dx,dy`, `wait:ms`, `shot:f.png` (mitad de tamaño: multiplica por 2 lo que midas) y `shot:f.png@x,y,ancho,alto` (tamaño real).
 
 - Requiere la sesión de Windows desbloqueada. Toma el teclado y el ratón.
 - Haz una captura antes de pulsar nada y otra después: el juego puede no estar donde lo dejaste.

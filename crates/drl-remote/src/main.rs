@@ -5,6 +5,7 @@
 //!
 //! - `state`: qué hay abierto ahora mismo.
 //! - `load` / `unload`: cargar o quitar el mod.
+//! - `cmd:NOMBRE`: dar una orden al mod cargado (por ejemplo, `cmd:inspect`).
 //! - `key:NOMBRE`: `menu`, `esc`, `enter`, `tab`, `space`, `up`, `down`,
 //!   `left`, `right` o un solo carácter.
 //! - `text:HOLA`: escribir.
@@ -44,6 +45,7 @@ fn run(action: &str) -> Result<(), String> {
         "state" => game::print_state(),
         "load" => game::load()?,
         "unload" => game::unload()?,
+        "cmd" => game::send(argument)?,
         "wait" => {
             let millis = argument.parse().map_err(|_| "se esperaba wait:ms")?;
             thread::sleep(Duration::from_millis(millis));

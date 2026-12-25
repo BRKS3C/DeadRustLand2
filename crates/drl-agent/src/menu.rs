@@ -17,6 +17,7 @@ use hudhook::windows::Win32::UI::WindowsAndMessaging::{
 use hudhook::{BeforeWndProc, ImguiRenderLoop, MessageFilter, RenderContext};
 use tracing::{info, warn};
 
+use crate::engine_thread::EngineThread;
 use crate::slint_panel::SlintPanel;
 use crate::stats::{Stats, View};
 
@@ -34,6 +35,7 @@ pub struct Menu {
     control_checked: Instant,
     slint: SlintPanel,
     stats: Stats,
+    engine: EngineThread,
 }
 
 impl Default for Menu {
@@ -47,6 +49,7 @@ impl Default for Menu {
             control_checked: Instant::now(),
             slint: SlintPanel::default(),
             stats: Stats::default(),
+            engine: EngineThread::default(),
         }
     }
 }
@@ -56,6 +59,7 @@ impl Menu {
         info!("orden: {command:?}");
         match command {
             Command::ToggleMenu => self.visible = !self.visible,
+            Command::Inspect => self.engine.inspect(),
             Command::Unload => {
                 self.visible = false;
                 // Se quita antes del próximo fotograma, con el contexto de imgui
@@ -147,6 +151,7 @@ impl ImguiRenderLoop for Menu {
         let _ = fs::remove_file(drl_protocol::control_file());
         self.slint.initialize(ctx.io().display_size[1], render);
         info!("overlay DirectX 12 listo");
+        self.engine.start();
     }
 
     fn before_render<'a>(&'a mut self, ctx: &mut Context, render: &'a mut dyn RenderContext) {
@@ -160,6 +165,7 @@ impl ImguiRenderLoop for Menu {
         if self.unload_requested {
             // Ningún hilo nuestro puede seguir vivo cuando la DLL salga.
             self.slint.stop();
+            self.engine.stop();
             hudhook::eject();
             return;
         }
@@ -195,6 +201,9 @@ impl ImguiRenderLoop for Menu {
                     ui.text(format!("Tecla {MENU_KEY} : abrir y cerrar el menú"));
                     ui.separator();
                     ui.checkbox("Panel de prueba en Slint", &mut self.show_slint);
+                    if ui.button("Anotar objetos en el log") {
+                        command = Some(Command::Inspect);
+                    }
                     if ui.button("Quitar el mod") {
                         command = Some(Command::Unload);
                     }

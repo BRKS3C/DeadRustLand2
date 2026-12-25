@@ -1,12 +1,12 @@
 //! La ventana del juego: encontrarla, ponerla delante y cargar o quitar el mod.
 
-use std::process::{Command, Stdio};
+use std::process::{self as os_process, Stdio};
 use std::thread;
 use std::time::Duration;
 use std::{env, fs};
 
 use drl_launcher::process;
-use drl_protocol::{AGENT_DLL, GAME_PROCESS};
+use drl_protocol::{AGENT_DLL, Command, GAME_PROCESS};
 use windows::Win32::Foundation::{HWND, POINT, RECT};
 use windows::Win32::Graphics::Gdi::ClientToScreen;
 use windows::Win32::System::Threading::{AttachThreadInput, GetCurrentThreadId};
@@ -128,7 +128,7 @@ pub fn load() -> Result<(), String> {
     let launcher = env::current_exe()
         .map_err(|e| e.to_string())?
         .with_file_name("drl-launcher.exe");
-    let status = Command::new(&launcher)
+    let status = os_process::Command::new(&launcher)
         .stdin(Stdio::null())
         .status()
         .map_err(|e| format!("no pude ejecutar el launcher: {e}"))?;
@@ -138,18 +138,41 @@ pub fn load() -> Result<(), String> {
     Ok(())
 }
 
+/// Deja una orden en el archivo de control.
+fn write_order(name: &str) -> Result<(), String> {
+    // Se escribe aparte y se renombra para que el mod no lo lea a medias.
+    let path = drl_protocol::control_file();
+    let draft = path.with_extension("tmp");
+    fs::write(&draft, name)
+        .and_then(|()| fs::rename(&draft, &path))
+        .map_err(|e| format!("no pude dar la orden: {e}"))
+}
+
+/// Da una orden al mod y espera a que la recoja.
+pub fn send(name: &str) -> Result<(), String> {
+    if Command::from_name(name).is_none() {
+        return Err("orden desconocida".into());
+    }
+    if !mod_loaded() {
+        return Err("el mod no está cargado".into());
+    }
+    write_order(name)?;
+    for _ in 0..30 {
+        thread::sleep(Duration::from_millis(100));
+        if !drl_protocol::control_file().exists() {
+            return Ok(());
+        }
+    }
+    Err("el mod no ha recogido la orden en 3 segundos".into())
+}
+
 /// Pide al mod que se quite y espera a que la DLL salga del juego.
 pub fn unload() -> Result<(), String> {
     if !mod_loaded() {
         println!("el mod no estaba cargado");
         return Ok(());
     }
-    // Se escribe aparte y se renombra para que el mod no lo lea a medias.
-    let path = drl_protocol::control_file();
-    let draft = path.with_extension("tmp");
-    fs::write(&draft, "unload")
-        .and_then(|()| fs::rename(&draft, &path))
-        .map_err(|e| format!("no pude dar la orden: {e}"))?;
+    write_order("unload")?;
     for _ in 0..100 {
         thread::sleep(Duration::from_millis(100));
         if process::find(GAME_PROCESS).is_none() {

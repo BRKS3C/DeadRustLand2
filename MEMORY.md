@@ -27,10 +27,17 @@ Estado: "externo" = lo dice una fuente, sin comprobar por nosotros.
 
 ### Motor (para `drl-engine`)
 
-De DI2-model-swap. Las direcciones son de **su** versión; en la de Steam pueden cambiar, así que no se fijan.
+Comprobado en el juego el 2026-12-25 (buildid 25629748). Las direcciones no se fijan: se buscan por la forma de los datos.
 
-- Nombres con `FNamePool`; bloques de `0x20000`.
-- `GUObjectArray.ObjObjects` por trozos: 65536 elementos por trozo, 24 bytes cada uno (RVA de referencia `0x6D28680`).
+- Nombres con `FNamePool` (RVA `0x6CF4C80`); bloques de `0x20000`, cabecera de entrada de 16 bits (`longitud << 6 | ancho`), alineadas a 2.
+- `GUObjectArray.ObjObjects` por trozos: 65536 elementos por trozo, 24 bytes cada uno (RVA `0x6D28680`, la misma que da DI2-model-swap). Caben 2 162 688.
+- `UObject` estándar: índice `+0x0C`, clase `+0x10`, nombre `+0x18`, exterior `+0x20`.
+- Unos 573 000 objetos y 9 600 clases en partida; 349 000 y 8 700 en el menú principal. Buscar los globales cuesta 15 ms; recorrer todos los objetos, de 0,8 a 1,5 s: no vale hacerlo en cada fotograma.
+- Historia: `BP_Base_PlayerController_C`, `BP_Story_PlayerState_C`, `BP_Story_GameState_C` en el nivel persistente del mapa (`BHhotel_P_Main`). Menú principal: mapa `EntryMap`, `BP_Frontend_PlayerController_C`, `DIPlayerState`, `DIGameState`.
+- Al buscar instancias hay que descartar las plantillas: `Default__*` y `*_GEN_VARIABLE`.
+
+De DI2-model-swap, sin comprobar:
+
 - En este juego las listas de *listeners* de `FUObjectArray` están en `+0x90`/`+0xA0`, no en `+0xE0`/`+0xF0`.
 - Enganchar `UEngine::LoadMap` hace que UE4SS 3.0.1 se cierre: evitar ese hook.
 - UE4SS 3.0.1 sin parchear no funciona en este juego (su script `ue4ss/patch_ue4ss.py` lo arregla).
@@ -62,6 +69,8 @@ Versión 0.12.0 (2026-05-13), de Steffen André Langnes. Gratuita pero sin códi
 | Compatible con mando (2026-12-25) | El usuario no quiere depender del teclado |
 | El menú se abre con `'` (2026-12-25), buscada por el carácter que escribe | El usuario tiene un teclado reducido: no dar por hechas teclas como `Insert`, teclas F o teclado numérico |
 | Prompts divididos en partes y graphify para consultar el código (2026-12-25) | Ahorrar tokens |
+| Los globales del motor se buscan por la forma de sus datos, no por bytes de código (2026-12-25) | No depende de cómo compile el juego cada versión: el primer bloque de nombres empieza por `None` y `ByteProperty`, y cada objeto guarda su propio índice |
+| La memoria del juego se lee con `ReadProcessMemory` sobre el propio proceso (2026-12-25) | Un puntero malo devuelve error en vez de cerrar el juego. Si el coste molesta en algo que corra en cada fotograma, habrá que revisarlo |
 | Lista de objetos generada desde el juego | Sigue las actualizaciones y no depende de los CSV de di2save |
 | Para ayudar a un host, la vía segura es que tenga el mod | En Unreal el host tiene la autoridad |
 | El menú dibuja su puntero solo si Windows no muestra el suyo (`GetCursorInfo`) (2026-12-25) | El usuario veía dos flechas superpuestas. Comprobado en menú principal, partida y pausa |

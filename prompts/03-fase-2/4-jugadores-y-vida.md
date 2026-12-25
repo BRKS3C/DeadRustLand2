@@ -5,7 +5,7 @@
 
 ---
 
-Requiere las partes 1 a 3.
+Requiere las partes 2 y 3.
 
 1. Muestra en el menú la lista de jugadores y la vida de cada uno, refrescada sola.
 2. Comprueba con `drl-remote` que el número coincide con el de la interfaz del juego. Con varios jugadores solo puede probarlo el usuario.

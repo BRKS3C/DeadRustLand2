@@ -1,7 +1,7 @@
 # Progreso
 
 **Última actualización:** 2026-12-25
-**Fase actual:** 2. Hablar con el motor (sin empezar). La fase 1 está terminada.
+**Fase actual:** 2. Hablar con el motor: hecha la parte 1 (nombres y objetos). La fase 1 está terminada.
 **Bloqueo:** ninguno.
 
 ## Hecho
@@ -24,10 +24,13 @@
   - Una sola flecha, y los clics caen donde apunta: en el menú principal, en partida y en pausa.
   - Las ventanas salen donde se dejaron al volver a cargar el mod.
   - Quitar el mod (también por el archivo de control) y recargar una DLL nueva con el juego abierto.
+- `drl-engine`: localiza `FNamePool` y `GUObjectArray` por la forma de sus datos y lee nombres, clases y contenedores de los objetos, validando cada puntero.
+- El mod anota lo que hay en el motor al cargarse y cuando se le pide (botón del menú o `drl-remote cmd:inspect`), desde un hilo propio.
+- **Comprobado en el juego (2026-12-25):** en partida y en el menú principal todos los objetos tienen nombre legible, y salen el mundo y el `PlayerController` que tocan. El botón del menú funciona, y quitar y volver a cargar el mod también. Cifras en `MEMORY.md`.
 
 ## Siguiente
 
-1. Fase 2: `prompts/03-fase-2/`, empezando por la parte 1.
+1. Fase 2: `prompts/03-fase-2/2-reflexion-y-volcador.md`.
 2. Cuando se quiera, `prompts/02-di2save/`.
 
 ## Estado de los mods

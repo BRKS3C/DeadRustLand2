@@ -1,5 +1,6 @@
-//! DLL que se carga dentro del juego: log y menú sobre DirectX 12.
+//! DLL que se carga dentro del juego: log, menú sobre DirectX 12 y motor.
 
+mod engine_thread;
 mod logging;
 mod menu;
 mod slint_panel;
