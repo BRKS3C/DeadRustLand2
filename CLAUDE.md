@@ -21,6 +21,10 @@ Mod de código abierto para **Dead Island 2** (PC), escrito entero en Rust. Se u
 
 - Sube los cambios a GitHub (commit y push) siempre que haya cambios (ver `SKILLS.md`).
 
+## Al acabar cada sesión
+
+Termina **siempre** diciéndole al usuario qué tiene que hacer: si toca `/clear` y el prompt exacto para pegar (guardado en `prompts/`), y lo que solo pueda probar él, con los pasos. Si no tiene que hacer nada, díselo.
+
 ## Al terminar una fase
 
 Borra los prompts que ya no sirvan, dile al usuario que haga `/clear` y dale el prompt siguiente para pegar.
