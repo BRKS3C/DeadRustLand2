@@ -23,6 +23,8 @@ pub enum Command {
     ToggleMenu,
     /// Anotar en el log lo que hay ahora en el motor.
     Inspect,
+    /// Volcar las clases y los jugadores a `dumps/`, para investigar.
+    Dump,
     /// Quitar el mod del juego y dejarlo como estaba.
     Unload,
 }
@@ -33,6 +35,7 @@ impl Command {
         match name {
             "menu" => Some(Self::ToggleMenu),
             "inspect" => Some(Self::Inspect),
+            "dump" => Some(Self::Dump),
             "unload" => Some(Self::Unload),
             _ => None,
         }

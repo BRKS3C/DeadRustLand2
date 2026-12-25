@@ -47,7 +47,10 @@ Acciones: `x,y` pulsa en ese píxel y `text:hola` escribe. El BMP va fuera del r
 
 ## Explorar el juego (desde la fase 2)
 
-- Con nuestro volcador: clases, propiedades y funciones a `dumps/` (git la ignora).
+- Con nuestro volcador: `drl-remote cmd:dump` (o el botón del menú) escribe en `dumps/`, junto a la DLL (git la ignora). Tarda unos 3 s.
+  - `classes.txt`: clases y estructuras con propiedades (offset, tipo, `[Net]`, `[SaveGame]`) y funciones (parámetros, `[Server]`, `[Client]`, `[Multicast]`).
+  - `players.txt`: valores actuales de los jugadores y de sus componentes. Hay que estar en partida.
+  - Cada línea empieza por `Clase.miembro`: busca con Grep, no los leas enteros.
 - Como referencia externa: Dumper-7, o UE4SS parcheado (ver `MEMORY.md`).
 - Para mirar assets: FModel.
 

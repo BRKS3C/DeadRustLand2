@@ -35,6 +35,16 @@ Comprobado en el juego el 2026-12-25 (buildid 25629748). Las direcciones no se f
 - Unos 573 000 objetos y 9 600 clases en partida; 349 000 y 8 700 en el menú principal. Buscar los globales cuesta 15 ms; recorrer todos los objetos, de 0,8 a 1,5 s: no vale hacerlo en cada fotograma.
 - Historia: `BP_Base_PlayerController_C`, `BP_Story_PlayerState_C`, `BP_Story_GameState_C` en el nivel persistente del mapa (`BHhotel_P_Main`). Menú principal: mapa `EntryMap`, `BP_Frontend_PlayerController_C`, `DIPlayerState`, `DIGameState`.
 - Al buscar instancias hay que descartar las plantillas: `Default__*` y `*_GEN_VARIABLE`.
+- Reflexión: es la de un 4.25 estándar. Los offsets se deducen al vuelo contra objetos conocidos (`Vector`, `Transform`, `Add_IntInt`...). Salen: `SuperStruct 0x40`, `Children 0x48`, `ChildProperties 0x50`, `PropertiesSize 0x58`, `UField.Next 0x28`; `FField` con clase `0x8`, siguiente `0x20`, nombre `0x28`; `FProperty` con marcas `0x40`, offset `0x4C` y tamaño `0x78`; marcas de `UFunction` en `0xB0`.
+
+### Jugadores y vida
+
+Leído del volcado en una partida individual (2026-12-25).
+
+- Jugadores: `GameStateBase.PlayerArray` → `PlayerState.PawnPrivate` (el personaje; por ejemplo `BP_Rogue_Female_C`, que hereda de `DIPlayerCharacter` y `DICharacter`). Nombre en `PlayerState.PlayerNamePrivate`.
+- Vida: `DICharacter.HealthComponent` → `SimpleHealthComponent`, con `Health`, `MaxHealth` (ambos replicados) y `bInvincible`. Leídos 2808 de 2808. **Sin comprobar** que `Health` baje al recibir daño.
+- Funciones útiles del componente, sin probar: `AddGodModeReason(Name)`, `RemoveGodModeReason(Name)`, `SetHealth`, `SetMaxHealth`, `AuthorityAddHealth`, `IsDead`, `GetHealthFrac`. Y en `DamageableComponent`: `bDead`, `Kill`, `Resurrect`.
+- Atributos del personaje (vida máxima, regeneración...): en el `PlayerState`, componente `CharacterAttributes` (`PlayerCharacterAttributesComponent`).
 
 De DI2-model-swap, sin comprobar:
 
@@ -74,6 +84,7 @@ Versión 0.12.0 (2026-05-13), de Steffen André Langnes. Gratuita pero sin códi
 | Lista de objetos generada desde el juego | Sigue las actualizaciones y no depende de los CSV de di2save |
 | Para ayudar a un host, la vía segura es que tenga el mod | En Unreal el host tiene la autoridad |
 | El menú dibuja su puntero solo si Windows no muestra el suyo (`GetCursorInfo`) (2026-12-25) | El usuario veía dos flechas superpuestas. Comprobado en menú principal, partida y pausa |
+| El volcado incluye los valores en vivo de los jugadores (`players.txt`) (2026-12-25) | El nombre de una propiedad no dice si es la que manda; el valor ayuda a comprobarlo |
 | Las pruebas en el juego las hace Claude con `drl-remote` siempre que se pueda (2026-12-25) | El usuario no quiere tener que estar delante del PC |
 
 ## Preguntas abiertas

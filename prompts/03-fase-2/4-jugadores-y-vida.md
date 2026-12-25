@@ -5,8 +5,8 @@
 
 ---
 
-Requiere las partes 2 y 3.
+Requiere la parte 3. Dónde está la lista de jugadores y la vida: "Jugadores y vida" en `MEMORY.md`.
 
 1. Muestra en el menú la lista de jugadores y la vida de cada uno, refrescada sola.
-2. Comprueba con `drl-remote` que el número coincide con el de la interfaz del juego. Con varios jugadores solo puede probarlo el usuario.
+2. Comprueba con `drl-remote` que el número cambia a la vez que la vida del juego (la barra no se ve con la vida llena: hace falta recibir daño). Con varios jugadores solo puede probarlo el usuario.
 3. Anota el resultado y, al cerrar la fase, sigue "Al terminar una fase" de `CLAUDE.md`.

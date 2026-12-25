@@ -1,7 +1,7 @@
 # Progreso
 
 **Última actualización:** 2026-12-25
-**Fase actual:** 2. Hablar con el motor: hecha la parte 1 (nombres y objetos). La fase 1 está terminada.
+**Fase actual:** 2. Hablar con el motor: hechas la parte 1 (nombres y objetos) y la 2 (reflexión y volcador). La fase 1 está terminada.
 **Bloqueo:** ninguno.
 
 ## Hecho
@@ -27,10 +27,12 @@
 - `drl-engine`: localiza `FNamePool` y `GUObjectArray` por la forma de sus datos y lee nombres, clases y contenedores de los objetos, validando cada puntero.
 - El mod anota lo que hay en el motor al cargarse y cuando se le pide (botón del menú o `drl-remote cmd:inspect`), desde un hilo propio.
 - **Comprobado en el juego (2026-12-25):** en partida y en el menú principal todos los objetos tienen nombre legible, y salen el mundo y el `PlayerController` que tocan. El botón del menú funciona, y quitar y volver a cargar el mod también. Cifras en `MEMORY.md`.
+- `drl-engine` recorre la reflexión (clases, propiedades, funciones) y el mod la vuelca a `dumps/` con la orden `dump`.
+- **Comprobado en el juego (2026-12-25):** en el menú principal y en partida el volcado sale entero, lista la clase del personaje con sus propiedades y la vida (2808 de 2808). El botón del menú funciona, y quitar el mod con un volcado en marcha y volver a cargarlo también.
 
 ## Siguiente
 
-1. Fase 2: `prompts/03-fase-2/2-reflexion-y-volcador.md`.
+1. Fase 2: `prompts/03-fase-2/3-hilo-del-juego.md`.
 2. Cuando se quiera, `prompts/02-di2save/`.
 
 ## Estado de los mods

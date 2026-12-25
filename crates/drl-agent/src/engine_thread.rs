@@ -9,15 +9,25 @@ use std::time::Instant;
 use drl_engine::{Engine, Object};
 use tracing::{error, info, warn};
 
+use crate::dump;
+
 /// Clases de las que se anotan las instancias, para ver dónde está el juego.
 const WATCHED: [&str; 4] = ["World", "PlayerController", "PlayerState", "GameState"];
 /// Cuántos nombres de cada cosa van al log.
 const SAMPLES: usize = 8;
 
+/// Trabajo que se le puede pedir al hilo.
+#[derive(Debug, Clone, Copy)]
+pub enum Request {
+    /// Anotar en el log lo que hay ahora en el motor.
+    Inspect,
+    /// Escribir el volcado en `dumps/`.
+    Dump,
+}
+
 #[derive(Default)]
 pub struct EngineThread {
-    /// Cada mensaje pide anotar lo que hay ahora en el motor.
-    requests: Option<Sender<()>>,
+    requests: Option<Sender<Request>>,
     thread: Option<JoinHandle<()>>,
 }
 
@@ -29,11 +39,19 @@ impl EngineThread {
             .name("drl-engine".into())
             .spawn(move || {
                 let mut engine = None;
-                for () in received {
+                for request in received {
                     // Si falló (por ejemplo, el juego aún cargaba), se reintenta.
                     engine = engine.or_else(find);
-                    if let Some(engine) = &engine {
-                        report(engine);
+                    let Some(engine) = &engine else {
+                        continue;
+                    };
+                    match request {
+                        Request::Inspect => report(engine),
+                        Request::Dump => {
+                            if let Err(e) = dump::run(engine) {
+                                error!("volcado cancelado: {e}");
+                            }
+                        }
                     }
                 }
             });
@@ -41,15 +59,15 @@ impl EngineThread {
             Ok(thread) => {
                 self.thread = Some(thread);
                 self.requests = Some(requests);
-                self.inspect();
+                self.send(Request::Inspect);
             }
             Err(e) => warn!("no pude crear el hilo del motor: {e}"),
         }
     }
 
-    pub fn inspect(&self) {
+    pub fn send(&self, request: Request) {
         if let Some(requests) = &self.requests {
-            let _ = requests.send(());
+            let _ = requests.send(request);
         }
     }
 

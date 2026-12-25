@@ -17,7 +17,7 @@ use hudhook::windows::Win32::UI::WindowsAndMessaging::{
 use hudhook::{BeforeWndProc, ImguiRenderLoop, MessageFilter, RenderContext};
 use tracing::{info, warn};
 
-use crate::engine_thread::EngineThread;
+use crate::engine_thread::{EngineThread, Request};
 use crate::slint_panel::SlintPanel;
 use crate::stats::{Stats, View};
 
@@ -59,7 +59,8 @@ impl Menu {
         info!("orden: {command:?}");
         match command {
             Command::ToggleMenu => self.visible = !self.visible,
-            Command::Inspect => self.engine.inspect(),
+            Command::Inspect => self.engine.send(Request::Inspect),
+            Command::Dump => self.engine.send(Request::Dump),
             Command::Unload => {
                 self.visible = false;
                 // Se quita antes del próximo fotograma, con el contexto de imgui
@@ -203,6 +204,9 @@ impl ImguiRenderLoop for Menu {
                     ui.checkbox("Panel de prueba en Slint", &mut self.show_slint);
                     if ui.button("Anotar objetos en el log") {
                         command = Some(Command::Inspect);
+                    }
+                    if ui.button("Volcar clases a dumps/") {
+                        command = Some(Command::Dump);
                     }
                     if ui.button("Quitar el mod") {
                         command = Some(Command::Unload);
