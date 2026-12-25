@@ -116,7 +116,7 @@ Pedido por el usuario (2026-12-25): los mods se prueban **siempre** en salas de 
 
 1. `drl-remote join` (entro como invitado). Lo de host se prueba abriendo yo sala (`drl-remote play:public` y esperar) o con un amigo.
 2. Si con un matazombis no aparece gente, prueba con el otro (el usuario tiene dos activos). Si no aparece nadie con ninguno, en solitario, anótalo como "sin probar en público" y díselo.
-3. Cada mod se prueba con la gente. Si un método no sirve sin ser el host, busca e inventa otros.
+3. Cada mod se prueba con la gente y tiene que funcionar sin ser el host, sobre mí y sobre mis amigos. Si un método no sirve, inventa otro y pruébalo, hasta que funcione (llamadas `Server*` del juego, lo que el juego deje decidir a mi PC, combinaciones de las dos...). Anota en `MEMORY.md` lo que ya no hay que repetir.
 4. **Con desconocidos:** sobre mi personaje, cualquier mod de ayuda. Sobre ellos, solo godmode y traerlos junto a mí: una vez, fuera de combate y dejándolo como estaba (godmode apagado, devuelto a su sitio).
 5. **Solo con un amigo que el usuario confirme en esa sesión:** zombis, trolleos, hordas, matar zombis, cámara lenta, y los métodos para cambiar a otro jugador o su partida sin ser el host. Si hay alguien en la sala y el usuario aún no ha dicho quién es, pregúntaselo.
 6. Los nombres de otros jugadores no van a los documentos ni al repositorio.

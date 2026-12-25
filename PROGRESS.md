@@ -73,8 +73,9 @@
 ## Siguiente
 
 1. `prompts/03-fase3/2-mods-combate.md` y siguientes.
-2. `prompts/03-fase3/1b-pruebas-con-otros.md`, cuando haya alguien en mi sala.
-3. Cuando se quiera, `prompts/02-di2save/`.
+2. Godmode y teletransporte siendo invitado: inventar métodos nuevos, los probados no sirven (ver "Como invitado" en `MEMORY.md`).
+3. `prompts/03-fase3/1b-pruebas-con-otros.md`, cuando haya alguien en mi sala.
+4. Cuando se quiera, `prompts/02-di2save/`.
 
 ## Estado de los mods
 

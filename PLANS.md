@@ -65,9 +65,9 @@ En Unreal manda el PC del host. Eso marca el límite:
 |---|---|---|
 | Tú eres el host | Sobre ti y sobre tus amigos, sin que instalen nada | Lo que dependa del PC del cliente (su movimiento, su inventario) hay que comprobarlo mod por mod |
 | Tu amigo es host **y tiene el mod** | Todo | Le envías órdenes y se ejecutan en su PC. Él te acepta una vez |
-| Tu amigo es host **sin el mod** | Solo lo que el juego deje decidir a tu PC. **Sin garantías** | Se investiga mod por mod en la fase 5 |
+| Tu amigo es host **sin el mod** | El objetivo es que funcione todo | Se busca mod por mod, desde que se hace cada uno: si un método no sirve, se inventa otro |
 
-Para que funcione siempre aunque el host sea otro, la vía segura es que tenga el mod.
+Lo que el PC del host decide puede no tener forma de cambiarse desde un invitado; la vía segura para eso es que tenga el mod.
 
 En cada mod se elige a quién se aplica: a ti, a un amigo, a varios o a todos.
 
@@ -85,7 +85,7 @@ Ambas usan un código de sala, para que solo quien tú quieras pueda mandarte co
 | 0 | Planificación | Investigación y documentos | ✅ |
 | 1 | Cargar el mod | Workspace, DLL, inyector, log, overlay DX12, prueba de Slint | ✅ |
 | 2 | Hablar con el motor | Firmas, nombres, objetos, reflexión, ProcessEvent, cola del hilo del juego, volcador | ✅ |
-| 3 | Mods básicos e interfaz | Godmode, teletransporte, noclip, munición, sin recarga, stamina, durabilidad, velocidad; modelos de interfaz y mando | Funcionan en solitario y como host, con teclado y con mando, y se pueden apagar |
+| 3 | Mods básicos e interfaz | Godmode, teletransporte, noclip, munición, sin recarga, stamina, durabilidad, velocidad; modelos de interfaz y mando | Funcionan en solitario, como host y como invitado, con teclado y con mando, y se pueden apagar |
 | 4 | Objetos y progreso en vivo | Lo de di2save, sin cerrar el juego | Un arma con las mejoras elegidas aparece en el inventario o en el suelo y sigue tras reiniciar |
 | 5 | Cooperativo | Elegir jugador, permisos, envío de órdenes | Ayudas a un amigo que es host |
 | 6 | Trolleo | Lista de abajo | Se ven en la pantalla del amigo |
