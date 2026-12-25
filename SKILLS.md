@@ -1,0 +1,67 @@
+# Recetas del proyecto
+
+Pasos para las tareas que se repiten. Las que dependen de código aún no escrito se concretan al llegar a su fase.
+
+## Compilar y cargar el mod
+
+1. `cargo build --release`.
+2. Copia `drl-launcher.exe` y `drl_agent.dll` de `target\release` a la raíz del proyecto (van siempre juntos).
+3. El usuario abre `drl-launcher.exe` desde ahí: abre el juego si hace falta y carga la DLL.
+4. En el juego, la tecla `'` abre el menú.
+5. Antes de copiar una versión nueva, "Quitar el mod": con la DLL cargada no se puede sobrescribir.
+6. Log: `%LOCALAPPDATA%\DeadRustLand2\drl-agent.log`.
+
+## Añadir un mod
+
+1. Averigua qué clase, propiedad o función del juego lo controla (ver "Explorar el juego").
+2. Crea `crates/drl-features/src/<mod>.rs` e implementa `Feature`.
+3. Escribe al menos dos métodos, del más limpio al más bruto: función del propio juego → propiedad por reflexión → hook → reescribir en cada tick.
+4. Implementa `verify` y `revert` en cada método.
+5. Regístralo. El menú, el panel y la red lo recogen solos.
+6. Pruébalo (ver "Probar en cooperativo") y anótalo en `PROGRESS.md`.
+
+## Explorar el juego (desde la fase 2)
+
+- Con nuestro volcador: clases, propiedades y funciones a `dumps/` (git la ignora).
+- Como referencia externa: Dumper-7, o UE4SS parcheado (ver `MEMORY.md`).
+- Para mirar assets: FModel.
+
+## Probar en cooperativo
+
+Casos: en solitario, host sobre sí mismo, host sobre un amigo, cliente con mod en el host, cliente sin mod en el host.
+
+Un caso cuenta como ✅ solo si el efecto se ve en la pantalla del jugador afectado. Después, desactiva el mod y comprueba que todo vuelve a la normalidad.
+
+## Cuando el juego se actualiza
+
+1. Anota el buildid nuevo en `MEMORY.md` (está en `steamapps/appmanifest_934700.acf`).
+2. Arranca con el mod y mira en el log qué firma o nombre falla.
+3. Arréglalo sin fijar offsets.
+4. Repite las pruebas de los mods afectados.
+
+## Tocar la partida guardada
+
+1. Con el juego cerrado.
+2. Ten presente Steam Cloud: puede restaurar la versión anterior.
+
+## Guardar un prompt
+
+1. Carpeta `prompts/NN-nombre/` con un archivo corto por parte (`1-...md`, `2-...md`). Cada parte se entiende sola y dice qué leer.
+2. Cada parte lleva "Sirve para" y "Borrar cuando" arriba.
+3. Añádelo a la tabla de `prompts/README.md`.
+4. Cuando una parte deje de servir, bórrala o corrígela y actualiza la tabla.
+
+## Usar graphify
+
+- Crear o actualizar tras cambiar código: `graphify update crates` (solo código, sin gastar modelo).
+- Antes de abrir archivos: `graphify query "<pregunta>" --graph crates/graphify-out/graph.json`.
+- No le pases los documentos: eso sí gasta tokens.
+- `crates/graphify-out/` no se sube (ya está en `.gitignore`).
+
+## Subir a GitHub (tras cada cambio)
+
+1. Si cambió el código: `cargo fmt`, `cargo clippy` y `cargo build --release`.
+2. `git status`: sin partidas, volcados, logs, binarios, rutas locales, nombres de usuario ni correos.
+3. `git commit` y `git push`.
+
+El repositorio es público y la rama es `main`. El autor de los commits sale de la configuración **local** (correo `noreply` de GitHub): en un clon nuevo hay que volver a ponerlo antes del primer commit.

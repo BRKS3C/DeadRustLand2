@@ -1,0 +1,15 @@
+[package]
+name = "drl-agent"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+drl-protocol.workspace = true
+hudhook = { workspace = true, features = ["dx12"] }
+tracing.workspace = true
+tracing-subscriber.workspace = true

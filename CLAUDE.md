@@ -1,0 +1,54 @@
+# DeadRustLand2
+
+Mod de código abierto para **Dead Island 2** (PC), escrito entero en Rust. Se usa dentro del juego, está pensado para partidas cooperativas con amigos y también permite editar la partida guardada con el juego cerrado.
+
+## Al empezar una sesión
+
+1. Lee `PROGRESS.md`: dónde estamos y qué toca ahora.
+2. Lee `MEMORY.md`: datos del juego y decisiones ya tomadas.
+3. Consulta `PLANS.md` (arquitectura y fases) y `SKILLS.md` (recetas) según la tarea.
+4. Para ahorrar tokens: pregunta al grafo del código antes de abrir archivos (ver `SKILLS.md`, "Usar graphify").
+
+## Al terminar una tarea
+
+- Si cambió el código: actualiza el grafo (ver `SKILLS.md`).
+- `PROGRESS.md`: qué se hizo, qué se comprobó en el juego y qué sigue.
+- `MEMORY.md`: datos nuevos sobre el juego o decisiones, con su porqué.
+- `PLANS.md`: solo si cambia el plan.
+- `prompts/`: borra o corrige los prompts que ya no sirvan.
+- Si el usuario tiene que probar algo: deja `drl-launcher.exe` y `drl_agent.dll` actualizados en la raíz del proyecto.
+
+- Sube los cambios a GitHub (commit y push) siempre que haya cambios (ver `SKILLS.md`).
+
+## Al terminar una fase
+
+Borra los prompts que ya no sirvan, dile al usuario que haga `/clear` y dale el prompt siguiente para pegar.
+
+## Reglas del proyecto
+
+- **Todo en Rust.** Las herramientas de terceros (UE4SS, Dumper-7, FModel, di2save) sirven solo para investigar; nunca forman parte del mod.
+- **Que funcione es lo primero.** Sin tests ni auditorías de seguridad. Solo tests que ayuden a que algo funcione (formato de partida, protocolo).
+- **Sin copias de seguridad.** No hagas backups de la partida ni de nada al trabajar o probar.
+- **Escalable.** Añadir un mod = añadir un módulo y registrarlo, sin tocar el overlay, la red ni el acceso al motor.
+- **Varios métodos por mod.** Cada mod tiene métodos alternativos, comprueba si el efecto se aplicó y, si no, pasa al siguiente.
+- **Prompts en `prompts/`.** Todo prompt se guarda ahí. Cuando deja de servir se borra o se modifica en esa misma sesión.
+- **Prompts siempre en partes.** Un archivo corto por parte, para cargar solo la que toque y ahorrar tokens.
+- **Interfaz en Slint.** Muy moderna, bastante automática y con varios modelos intercambiables.
+- **No dar nada por hecho.** Lo no comprobado en el juego se marca como "sin comprobar". Que compile no significa que funcione.
+
+## Reglas técnicas
+
+- Sin offsets fijos: firmas solo para los globales del motor; clases, propiedades y funciones se buscan por nombre con la reflexión de Unreal.
+- Las llamadas al motor se hacen en el hilo del juego. El overlay y la red solo encolan comandos.
+- Todo lo que se activa se puede desactivar y deja el juego como estaba.
+- Todos los mods reciben un jugador objetivo desde el principio.
+- Todo lo que se puede hacer con teclado y ratón se puede hacer con mando.
+- Validar punteros antes de usarlos. Si un método falla, se anota en el log y se desactiva; no debe cerrar el juego.
+
+## Repositorio público
+
+No se sube: datos personales (correos, nombres de usuario, rutas locales), archivos o assets del juego, partidas `.sav`, volcados del SDK, ni código o bases de datos de di2save (es de código cerrado).
+
+## Idioma
+
+Con el usuario, en español. Identificadores en inglés; comentarios y documentación en español.

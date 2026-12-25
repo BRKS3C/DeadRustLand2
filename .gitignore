@@ -1,0 +1,22 @@
+# Compilación
+/target/
+*.pdb
+
+# Datos del juego: nunca se suben
+*.sav
+*.pak
+*.ucas
+*.utoc
+*.usmap
+/dumps/
+
+# Local
+*.log
+*.local.toml
+.env
+.claude/settings.local.json
+graphify-out/
+
+# Binarios copiados a la raíz para probar
+/*.exe
+/*.dll
