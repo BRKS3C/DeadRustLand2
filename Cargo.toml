@@ -1,16 +1,36 @@
 [workspace]
 resolver = "3"
-members = ["crates/drl-protocol", "crates/drl-agent", "crates/drl-launcher"]
+members = [
+    "crates/drl-protocol",
+    "crates/drl-ui",
+    "crates/drl-agent",
+    "crates/drl-launcher",
+]
 
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.95"
 publish = false
 
 [workspace.dependencies]
 drl-protocol = { path = "crates/drl-protocol" }
-hudhook = { version = "0.9.3", default-features = false }
+drl-ui = { path = "crates/drl-ui" }
+# El commit es el arreglo de la fuga de memoria al actualizar texturas,
+# posterior a la 0.9.3. Volver a crates.io cuando salga la versión siguiente.
+hudhook = { git = "https://github.com/veeenu/hudhook", rev = "a08814e4957f7c9c9aa909c0f88c9a300ff5f2b4", default-features = false }
+# Sin un backend de Slint hay que encender a mano la carga de imágenes SVG (los
+# iconos de los controles). La versión tiene que ser la misma que la de `slint`.
+i-slint-core = { version = "=1.19.1", default-features = false, features = [
+    "image-decoders",
+    "svg",
+] }
+slint = { version = "=1.19.1", default-features = false, features = [
+    "compat-1-2",
+    "std",
+    "renderer-software",
+] }
+slint-build = "1.19.1"
 tracing = "0.1"
 tracing-subscriber = "0.3"
 

@@ -20,6 +20,12 @@ Pasos para las tareas que se repiten. Las que dependen de código aún no escrit
 5. Regístralo. El menú, el panel y la red lo recogen solos.
 6. Pruébalo (ver "Probar en cooperativo") y anótalo en `PROGRESS.md`.
 
+## Ver una pantalla de Slint sin el juego
+
+`cargo run -p drl-ui --example preview -- salida.bmp [escala] [acciones...]`
+
+Acciones: `x,y` pulsa en ese píxel y `text:hola` escribe. El BMP va fuera del repositorio.
+
 ## Explorar el juego (desde la fase 2)
 
 - Con nuestro volcador: clases, propiedades y funciones a `dumps/` (git la ignora).

@@ -51,7 +51,11 @@ Versión 0.12.0 (2026-05-13), de Steffen André Langnes. Gratuita pero sin códi
 | Acceso al motor escrito por nosotros (`drl-engine`) | El usuario quiere todo en Rust y no encontramos un crate maduro para reflexión de UE4 en vivo |
 | Overlay con [hudhook](https://github.com/veeenu/hudhook) 0.9.3 (imgui sobre DX12, licencia MIT) | Rust, soporta DX12; requiere Rust 1.85 o superior |
 | Inyector propio en `drl-launcher`, no el de hudhook | El de hudhook devuelve éxito aunque `LoadLibraryW` falle |
-| Interfaz en Slint, con varios modelos intercambiables (2026-12-25) | La pide el usuario. Cómo mostrarla dentro del juego está por probar |
+| Interfaz en Slint, con varios modelos intercambiables (2026-12-25) | La pide el usuario |
+| Dentro del juego, Slint dibuja por software en un hilo propio y el hilo del juego solo sube la textura (2026-12-25) | El dibujo no frena el juego y Slint no puede salir de su hilo. El hilo se para antes de `hudhook::eject` |
+| hudhook se toma de git, commit `a08814e`, no de crates.io (2026-12-25) | En la 0.9.3 cada `replace_texture` pierde el búfer de subida (memoria que crece sin parar). Volver a crates.io cuando salga la versión siguiente |
+| `i-slint-core` como dependencia directa, con `image-decoders` y `svg` (2026-12-25) | Solo los backends de Slint las activan; sin ellas no compilan los iconos de los controles |
+| Licencia gratuita de Slint: se muestra `AboutSlint` en la pantalla | Es su condición. La otra opción es GPLv3 |
 | Compatible con mando (2026-12-25) | El usuario no quiere depender del teclado |
 | El menú se abre con `'` (2026-12-25), buscada por el carácter que escribe | El usuario tiene un teclado reducido: no dar por hechas teclas como `Insert`, teclas F o teclado numérico |
 | Prompts divididos en partes y graphify para consultar el código (2026-12-25) | Ahorrar tokens |
@@ -64,5 +68,5 @@ Versión 0.12.0 (2026-05-13), de Steffen André Langnes. Gratuita pero sin códi
 2. ¿Admite un arma más mejoras que sus huecos normales, y se conservan al guardar?
 3. ¿Qué llamada RPC del juego sirve para enviar órdenes entre jugadores?
 4. ¿Funciona como proxy `dwmapi.dll` u otra de las candidatas?
-5. ¿Se puede dibujar Slint dentro del juego a través de hudhook, con buen rendimiento?
+5. ¿Se ve y responde Slint dentro del juego sin bajar los fps? (El código está; falta medirlo en el juego.)
 6. ¿Qué combinaciones de mando deja libres el juego?

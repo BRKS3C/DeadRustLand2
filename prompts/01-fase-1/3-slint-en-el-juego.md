@@ -1,14 +1,17 @@
-# Fase 1, parte 3: prueba de Slint dentro del juego
+# Fase 1, parte 3: resultado de Slint dentro del juego
 
-**Sirve para:** saber si el menú del juego puede hacerse en Slint.
+**Sirve para:** cerrar la prueba de Slint. El código ya está escrito; falta lo que solo se ve en el juego.
 **Borrar cuando:** la respuesta esté en `MEMORY.md`.
 
 ---
 
-Requiere el mod cargando en el juego (ver `PROGRESS.md`). Lee la sección "Interfaz" de `PLANS.md`. Consulta la documentación actual de Slint (plataforma propia y renderizador por software) y de hudhook (texturas) antes de escribir código.
+El usuario prueba con `drl-launcher.exe` de la raíz. Pídele que abra el menú (`'`) y que:
 
-0. Primero, haz que el menú actual recuerde dónde lo dejó el usuario: `menu.rs` tiene desactivado el ini de imgui para no escribir en la carpeta del juego; guárdalo en `drl_protocol::data_dir()`. Comprueba que aguanta "Quitar el mod" y volver a cargar.
-1. Crea `drl-ui` con una pantalla mínima en Slint: un botón y un interruptor.
-2. Dibújala por software en una textura y muéstrala con hudhook. Reenvía ratón y teclado.
-3. Mide en el juego: se ve, responde y no baja los FPS de forma notable.
-4. Anota el resultado en `MEMORY.md` (y en `PLANS.md` si hay que quedarse con imgui).
+1. Compruebe que "Panel en Slint" se ve y que responden el botón, el interruptor y el campo de texto (con tildes).
+2. Compare los fps que dice el panel: menú cerrado, panel quieto y con "Animación continua" encendida.
+3. Mueva las dos ventanas, pulse "Quitar el mod", vuelva a abrir `drl-launcher.exe` y mire si salen donde las dejó. El juego no debe cerrarse.
+
+Lee el log (`%LOCALAPPDATA%\DeadRustLand2\drl-agent.log`): las líneas `medida` dan fps, tiempo de dibujo y de subida. Anota el resultado en `MEMORY.md` y `PROGRESS.md`.
+
+- Si va bien: la fase 1 queda cerrada (borra esta carpeta y sigue "Al terminar una fase").
+- Si baja los fps: mira si es la subida o el dibujo antes de descartar nada. Si no tiene arreglo, anota en `PLANS.md` que el menú del juego se queda en imgui.

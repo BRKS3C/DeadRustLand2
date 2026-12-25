@@ -37,3 +37,8 @@ pub fn data_dir() -> PathBuf {
 pub fn agent_log() -> PathBuf {
     data_dir().join("drl-agent.log")
 }
+
+/// Donde se guarda la posición de las ventanas del menú del juego.
+pub fn menu_layout() -> PathBuf {
+    data_dir().join("menu.ini")
+}

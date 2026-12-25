@@ -1,5 +1,6 @@
 //! Menú de prueba dentro del juego.
 
+use std::fs;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use drl_protocol::{Command, MENU_KEY};
@@ -10,13 +11,32 @@ use hudhook::windows::Win32::UI::Input::KeyboardAndMouse::{
 };
 use hudhook::windows::Win32::UI::WindowsAndMessaging::{GetWindowThreadProcessId, WM_KEYDOWN};
 use hudhook::{BeforeWndProc, ImguiRenderLoop, MessageFilter, RenderContext};
-use tracing::info;
+use tracing::{info, warn};
 
-#[derive(Default)]
+use crate::slint_panel::SlintPanel;
+use crate::stats::{Stats, View};
+
 pub struct Menu {
     visible: bool,
     /// La tecla del menú se ha pulsado y aún no se ha atendido.
     toggle_pressed: AtomicBool,
+    unload_requested: bool,
+    show_slint: bool,
+    slint: SlintPanel,
+    stats: Stats,
+}
+
+impl Default for Menu {
+    fn default() -> Self {
+        Self {
+            visible: false,
+            toggle_pressed: AtomicBool::new(false),
+            unload_requested: false,
+            show_slint: true,
+            slint: SlintPanel::default(),
+            stats: Stats::default(),
+        }
+    }
 }
 
 impl Menu {
@@ -26,7 +46,9 @@ impl Menu {
             Command::ToggleMenu => self.visible = !self.visible,
             Command::Unload => {
                 self.visible = false;
-                hudhook::eject();
+                // Se quita antes del próximo fotograma, con el contexto de imgui
+                // a mano para guardar la posición de las ventanas.
+                self.unload_requested = true;
             }
         }
     }
@@ -52,14 +74,32 @@ fn key_char(window: HWND, virtual_key: u32) -> Option<char> {
 }
 
 impl ImguiRenderLoop for Menu {
-    fn initialize<'a>(&'a mut self, ctx: &mut Context, _: &'a mut dyn RenderContext) {
-        // Sin esto imgui escribe `imgui.ini` en la carpeta del juego.
+    fn initialize<'a>(&'a mut self, ctx: &mut Context, render: &'a mut dyn RenderContext) {
+        // Sin esto imgui escribe `imgui.ini` en la carpeta del juego. La posición
+        // de las ventanas se guarda en la carpeta del mod.
         ctx.set_ini_filename(None);
+        if let Ok(layout) = fs::read_to_string(drl_protocol::menu_layout()) {
+            ctx.load_ini_settings(&layout);
+        }
+        self.slint.initialize(ctx.io().display_size[1], render);
         info!("overlay DirectX 12 listo");
     }
 
-    fn before_render<'a>(&'a mut self, ctx: &mut Context, _: &'a mut dyn RenderContext) {
+    fn before_render<'a>(&'a mut self, ctx: &mut Context, render: &'a mut dyn RenderContext) {
         ctx.io_mut().mouse_draw_cursor = self.visible;
+
+        // imgui avisa unos segundos después de mover una ventana.
+        if self.unload_requested || ctx.io().want_save_ini_settings {
+            save_layout(ctx);
+        }
+        if self.unload_requested {
+            // Ningún hilo nuestro puede seguir vivo cuando la DLL salga.
+            self.slint.stop();
+            hudhook::eject();
+            return;
+        }
+        let show_slint = self.visible && self.show_slint;
+        self.slint.update(show_slint, render, &mut self.stats);
     }
 
     fn before_wnd_proc(
@@ -74,6 +114,7 @@ impl ImguiRenderLoop for Menu {
         if first_press && key_char(window, wparam.0 as u32) == Some(MENU_KEY) {
             self.toggle_pressed.store(true, Ordering::Relaxed);
         }
+        self.slint.key_message(message, wparam.0);
         BeforeWndProc::Continue
     }
 
@@ -82,20 +123,33 @@ impl ImguiRenderLoop for Menu {
 
         if self.visible {
             ui.window("DeadRustLand2")
-                .size([360.0, 0.0], Condition::FirstUseEver)
                 .position([40.0, 40.0], Condition::FirstUseEver)
+                .always_auto_resize(true)
                 .build(|| {
                     ui.text(format!("Versión {}", drl_protocol::VERSION));
                     ui.text(format!("Tecla {MENU_KEY} : abrir y cerrar el menú"));
                     ui.separator();
+                    ui.checkbox("Panel de prueba en Slint", &mut self.show_slint);
                     if ui.button("Quitar el mod") {
                         command = Some(Command::Unload);
                     }
                 });
+            if self.show_slint {
+                self.slint.draw(ui);
+            }
         }
 
         if let Some(command) = command {
             self.run(command);
+        }
+
+        let view = match (self.visible, self.show_slint) {
+            (false, _) => View::Closed,
+            (true, false) => View::Menu,
+            (true, true) => View::MenuAndSlint,
+        };
+        if let Some(summary) = self.stats.frame(view) {
+            self.slint.set_status(summary);
         }
     }
 
@@ -106,5 +160,14 @@ impl ImguiRenderLoop for Menu {
         } else {
             MessageFilter::empty()
         }
+    }
+}
+
+fn save_layout(ctx: &mut Context) {
+    let mut layout = String::new();
+    ctx.save_ini_settings(&mut layout);
+    ctx.io_mut().want_save_ini_settings = false;
+    if let Err(e) = fs::write(drl_protocol::menu_layout(), layout) {
+        warn!("no pude guardar la posición del menú: {e}");
     }
 }

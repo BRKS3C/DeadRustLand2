@@ -1,0 +1,85 @@
+// Pantalla de prueba: sirve para saber si el menú del juego puede ser de Slint.
+import { AboutSlint, Button, LineEdit, Switch } from "std-widgets.slint";
+
+export component TestPanel inherits Window {
+    in property <string> status;
+    out property <int> clicks;
+    out property <string> typed;
+
+    callback button-clicked(int);
+    callback switch-toggled(bool);
+
+    title: "DeadRustLand2";
+    background: #1b1b21;
+    default-font-size: 15px;
+
+    VerticalLayout {
+        padding: 20px;
+        spacing: 14px;
+
+        Text {
+            text: "Prueba de Slint";
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        Text {
+            text: root.status;
+            color: #b4b4c0;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            alignment: start;
+            spacing: 14px;
+
+            Button {
+                text: "Probar botón";
+                primary: true;
+                clicked => {
+                    root.clicks += 1;
+                    root.button-clicked(root.clicks);
+                }
+            }
+
+            Text {
+                text: "Pulsaciones: " + root.clicks;
+                vertical-alignment: center;
+            }
+        }
+
+        animate-switch := Switch {
+            text: "Animación continua (peor caso)";
+            toggled => {
+                root.switch-toggled(self.checked);
+            }
+        }
+
+        // `animation-tick()` solo se consulta con el interruptor encendido: así
+        // la pantalla no se redibuja cuando está quieta.
+        Rectangle {
+            height: 10px;
+            border-radius: 5px;
+            background: #2c2c36;
+
+            Rectangle {
+                width: 90px;
+                border-radius: 5px;
+                background: #e0533d;
+                x: animate-switch.checked
+                    ? (parent.width - self.width) * (0.5 - 0.5 * cos(mod(animation-tick(), 2s) / 2s * 360deg))
+                    : 0px;
+            }
+        }
+
+        LineEdit {
+            placeholder-text: "Escribe aquí para probar el teclado (ñ, á…)";
+            edited(text) => {
+                root.typed = text;
+            }
+        }
+
+        // La licencia gratuita de Slint pide mostrar que se usa.
+        AboutSlint { }
+    }
+}
