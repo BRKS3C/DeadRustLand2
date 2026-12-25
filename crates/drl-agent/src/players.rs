@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
 
-use drl_engine::{Caller, Function, Object, Reflection, pointer, read, read_into};
+use drl_engine::{Caller, Function, Object, Reflection, fstring, pointer, read};
 
 /// Más jugadores que estos es señal de que el puntero no era la lista.
 const MAX_PLAYERS: usize = 64;
@@ -174,7 +174,7 @@ impl Players {
     pub unsafe fn read(&self) -> Option<Vec<Player>> {
         let states = self.states()?;
         let players = (1..).zip(states).map(|(number, state)| Player {
-            name: string(state + self.name)
+            name: fstring(state + self.name, MAX_NAME)
                 .filter(|name| !name.is_empty())
                 .unwrap_or_else(|| format!("Jugador {number}")),
             // SAFETY: estamos en el hilo del juego y el `PlayerState` se acaba
@@ -223,26 +223,4 @@ impl Players {
             dead: dead != [0],
         })
     }
-}
-
-/// Un `FString`: puntero al texto en UTF-16 y cuántas unidades tiene, contando
-/// el cero del final.
-fn string(address: usize) -> Option<String> {
-    let data = pointer(address)?;
-    let length = read(address + 8).map(i32::from_le_bytes)?;
-    let length = usize::try_from(length).ok()?.checked_sub(1)?;
-    if length > MAX_NAME {
-        return None;
-    }
-    let mut bytes = vec![0; length * 2];
-    if !read_into(data, &mut bytes) {
-        return None;
-    }
-    let units: Vec<u16> = bytes
-        .as_chunks()
-        .0
-        .iter()
-        .map(|&unit| u16::from_le_bytes(unit))
-        .collect();
-    Some(String::from_utf16_lossy(&units))
 }

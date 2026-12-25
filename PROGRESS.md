@@ -45,13 +45,14 @@
 - `drl-remote start` abre el juego y lo deja en el menú principal, y `drl-remote screen` dice en qué pantalla está. `drl-engine` puede leer el juego desde fuera.
 - **Comprobado en el juego (2026-12-25):** cuatro arranques desde cerrado, de 13,7 a 14,3 s (antes, más de minuto y medio); con el juego ya en el menú, 1,5 s; en partida se niega sin pulsar nada; `start load` deja el mod cargado y enganchado.
 - En el PC de pruebas se marcó en el registro el instalador de Epic como hecho (ver "Arranque" en `MEMORY.md`).
+- `drl-remote play`, `home` y `quit`: entrar en partida (siempre "Individual"), volver al menú principal y cerrar el juego, solo con teclado y comprobando la pantalla. `play` pulsa la `F` de "Entrar en la partida" en cuanto se puede.
+- **Comprobado en el juego (2026-12-25):** `play` desde el menú en 9-11 s, también con el tipo en "Pública" y el menú en otra opción; `home` desde la partida y desde la pantalla de muerte; `quit` con y sin el mod, sin errores; `start play` de cerrado a dentro en unos 30 s. El menú del mod sigue enseñando nombre y vida.
 - **Sin comprobar:** con varios jugadores (solo puede probarlo el usuario).
 
 ## Siguiente
 
-1. `prompts/04-pruebas-rapidas/2-menus.md`: entrar y salir de partida solo (pedido por el usuario el 2026-12-25).
-2. Fase 3: escribir sus prompts por partes en `prompts/` (modelos de interfaz, mando y mods básicos, ver `PLANS.md`).
-3. Cuando se quiera, `prompts/02-di2save/`.
+1. Fase 3: escribir sus prompts por partes en `prompts/` (modelos de interfaz, mando y mods básicos, ver `PLANS.md`).
+2. Cuando se quiera, `prompts/02-di2save/`.
 
 ## Estado de los mods
 

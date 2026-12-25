@@ -71,9 +71,8 @@ pub fn run() -> Result<(), String> {
                     false
                 } else {
                     settled = 0;
-                    // Cargando, sin nombre o `Untitled`; en el menú, `EntryMap`.
-                    // Cualquier otro mundo es una partida: ahí no se pulsa nada.
-                    if !matches!(last.world.as_str(), "" | "Untitled" | "EntryMap") {
+                    // En una partida no se pulsa nada.
+                    if last.in_game() {
                         return Err(format!("el juego está en partida ({})", last.world));
                     }
                     true

@@ -9,7 +9,7 @@ use std::{env, fs};
 
 use drl_launcher::process;
 use drl_protocol::{AGENT_DLL, Command, GAME_PROCESS};
-use windows::Win32::Foundation::{HWND, LPARAM, POINT, RECT};
+use windows::Win32::Foundation::{HWND, LPARAM, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Gdi::ClientToScreen;
 use windows::Win32::System::Threading::{
     AttachThreadInput, GetCurrentThreadId, OpenProcess, PROCESS_NAME_WIN32,
@@ -20,8 +20,8 @@ use windows::Win32::UI::HiDpi::{
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     BringWindowToTop, EnumWindows, GetClientRect, GetForegroundWindow, GetWindowTextW,
-    GetWindowThreadProcessId, IsIconic, IsWindowVisible, SW_RESTORE, SetForegroundWindow,
-    ShowWindow,
+    GetWindowThreadProcessId, IsIconic, IsWindowVisible, PostMessageW, SW_RESTORE,
+    SetForegroundWindow, ShowWindow, WM_CLOSE,
 };
 use windows::core::{BOOL, Owned, PWSTR};
 
@@ -188,7 +188,15 @@ fn steam_windows() -> Vec<Window> {
     found
 }
 
-fn mod_loaded() -> bool {
+/// Pide a la ventana del juego que se cierre, como con Alt+F4.
+pub fn close() -> Result<(), String> {
+    let window = Window::find(Target::Game)?;
+    // SAFETY: solo deja un mensaje en la cola de la ventana.
+    unsafe { PostMessageW(Some(window.handle), WM_CLOSE, WPARAM(0), LPARAM(0)) }
+        .map_err(|e| format!("no pude pedir que se cierre: {e}"))
+}
+
+pub fn mod_loaded() -> bool {
     process::find(GAME_PROCESS)
         .is_some_and(|pid| process::has_module(pid, AGENT_DLL).unwrap_or(false))
 }

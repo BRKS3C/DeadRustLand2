@@ -10,7 +10,6 @@ Aquí se guardan todos los prompts de DeadRustLand2.
 | Prompt | Partes | Sirve para | Borrar cuando |
 |---|---|---|---|
 | [00-retomar.md](00-retomar.md) | 1 | Continuar en una sesión nueva | El proyecto se dé por terminado |
-| [04-pruebas-rapidas/](04-pruebas-rapidas/) | 1: menús | Entrar y salir de partida sin mirar capturas | `drl-remote` navegue los menús solo |
 | [02-di2save/](02-di2save/) | 3: manual, descargar y mirar, llevarlo a la tool | Estudiar di2save (no necesita el juego, salvo para probar) | Sus funciones estén repartidas en el plan |
 
 Los prompts de las fases siguientes se escriben al llegar a ellas, con lo que ya se sepa del juego.

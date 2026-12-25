@@ -2,17 +2,22 @@
 //! cargar el mod.
 //!
 //! `GameEngine` y `DIGameInstance` duran toda la sesión. Del primero se llega al
-//! mundo; del segundo, a los menús abiertos y a los avisos.
+//! mundo; del segundo, a los menús abiertos, a los avisos y al personaje propio.
 
+use std::cell::OnceCell;
 use std::collections::HashMap;
 use std::fmt;
 
-use drl_engine::{Engine, Object, Reflection, pointer, read};
+use drl_engine::{Engine, Object, Reflection, fstring, pointer, read, read_into};
 use drl_launcher::process;
 use drl_protocol::GAME_PROCESS;
 
 /// Más menús o avisos que estos es señal de que el puntero no era la lista.
 const MAX_ITEMS: usize = 64;
+/// Los valores del tipo de partida. `Local` es "Individual".
+const GAME_TYPES: [&str; 4] = ["Local", "HostPublic", "HostPrivate", "HostFriends"];
+pub const FRONT_END: &str = "BP_MenuInstance_FrontEnd_C";
+pub const PAUSE_MENU: &str = "BP_MenuInstance_InGamePauseMenu_C";
 
 /// Lo que se ve ahora en el juego.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -23,6 +28,11 @@ pub struct Screen {
     pub menus: Vec<(String, String)>,
     /// Clase de cada aviso a la vista.
     pub dialogs: Vec<String>,
+    /// Si el jugador de este PC tiene personaje. En una partida sin él, el juego
+    /// está cargando o esperando la `F` de "Entrar en la partida".
+    pub has_pawn: bool,
+    /// Si ese personaje está muerto: se ve la pantalla de muerte.
+    pub dead: bool,
 }
 
 impl Screen {
@@ -32,7 +42,17 @@ impl Screen {
             && self
                 .menus
                 .iter()
-                .any(|(menu, screen)| menu == "BP_MenuInstance_FrontEnd_C" && screen == "MainMenu")
+                .any(|(menu, screen)| menu == FRONT_END && screen == "MainMenu")
+    }
+
+    /// Si hay cargado un mundo de partida, no el del arranque ni el del menú
+    /// principal.
+    pub fn in_game(&self) -> bool {
+        !matches!(self.world.as_str(), "" | "Untitled" | "EntryMap")
+    }
+
+    pub fn has(&self, menu: &str, screen: &str) -> bool {
+        self.menus.iter().any(|(m, s)| m == menu && s == screen)
     }
 }
 
@@ -44,6 +64,11 @@ impl fmt::Display for Screen {
         }
         for dialog in &self.dialogs {
             write!(f, ", aviso {dialog}")?;
+        }
+        if self.dead {
+            write!(f, ", muerto")?;
+        } else if self.has_pawn {
+            write!(f, ", con personaje")?;
         }
         Ok(())
     }
@@ -62,6 +87,13 @@ pub struct Ui {
     screen_name: usize,
     dialog_manager: usize,
     active_dialogs: usize,
+    local_players: usize,
+    player_controller: usize,
+    pawn: usize,
+    health_component: usize,
+    health: usize,
+    /// La opción "Tipo de partida", que se busca la primera vez que hace falta.
+    game_type: OnceCell<Object>,
 }
 
 impl Ui {
@@ -83,6 +115,10 @@ impl Ui {
             menu,
             screen,
             dialogs,
+            player,
+            controller,
+            character,
+            health,
         ] = engine.find_objects([
             "/Script/Engine.GameEngine",
             "/Script/Engine.GameViewportClient",
@@ -91,6 +127,10 @@ impl Ui {
             "/Script/DeadIsland.MenuInstance",
             "/Script/DeadIsland.MenuScreen",
             "/Script/DeadIsland.DialogPopUpManager",
+            "/Script/Engine.Player",
+            "/Script/Engine.PlayerController",
+            "/Script/DeadIsland.DICharacter",
+            "/Script/DeadIsland.SimpleHealthComponent",
         ])?;
         let offset = |class: Object, name: &str| {
             let property = reflection.find_property(class, name);
@@ -110,6 +150,12 @@ impl Ui {
             screen_name: offset(screen, "Name")?,
             dialog_manager: offset(game_instance, "DialogPopUpManager")?,
             active_dialogs: offset(dialogs, "ActiveDialogs")?,
+            local_players: offset(game_instance, "LocalPlayers")?,
+            player_controller: offset(player, "PlayerController")?,
+            pawn: offset(controller, "Pawn")?,
+            health_component: offset(character, "HealthComponent")?,
+            health: offset(health, "Health")?,
+            game_type: OnceCell::new(),
             game_engine: game_engine_instance,
             game_instance: game_instance_instance,
             engine,
@@ -135,11 +181,65 @@ impl Ui {
             .into_iter()
             .map(|dialog| self.class_name(dialog))
             .collect();
+        let pawn = pointer(self.game_instance.0 + self.local_players)
+            .and_then(pointer)
+            .and_then(|player| pointer(player + self.player_controller))
+            .and_then(|controller| pointer(controller + self.pawn));
+        let health = pawn
+            .and_then(|pawn| pointer(pawn + self.health_component))
+            .and_then(|component| read(component + self.health))
+            .map(f32::from_le_bytes);
         Screen {
             world,
             menus,
             dialogs,
+            has_pawn: pawn.is_some(),
+            dead: health.is_some_and(|health| health <= 0.0),
         }
+    }
+
+    /// El tipo de partida elegido en "Continuar partida" (ver `GAME_TYPES`).
+    pub fn game_type(&self) -> Result<String, String> {
+        let option = match self.game_type.get() {
+            Some(&option) => option,
+            None => {
+                let option = self.find_game_type()?;
+                *self.game_type.get_or_init(|| option)
+            }
+        };
+        // Dónde guarda el valor no está reflejado: se reconoce por su forma.
+        (0x30..0x70)
+            .step_by(8)
+            .find_map(|offset| option_text(option.0 + offset))
+            .filter(|value| GAME_TYPES.contains(&value.as_str()))
+            .ok_or_else(|| "no sé leer el tipo de partida".into())
+    }
+
+    fn find_game_type(&self) -> Result<Object, String> {
+        let reflection = Reflection::new(&self.engine)?;
+        let [option, entry] = self.engine.find_objects([
+            "/Script/DSFramework.Option",
+            "/Script/DSFramework.OptionsEntry",
+        ])?;
+        let offset = |class: Object, name: &str| {
+            let property = reflection.find_property(class, name);
+            property
+                .map(|property| property.offset)
+                .ok_or_else(|| format!("no encuentro la propiedad {name}"))
+        };
+        let read_only = offset(option, "ReadOnlyEntry")?;
+        let name = offset(entry, "EntryName")?;
+        self.engine
+            .objects
+            .snapshot()
+            .into_iter()
+            .find(|object| {
+                object.header().is_some_and(|header| header.class == option)
+                    && pointer(object.0 + read_only)
+                        .and_then(|entry| fstring(entry + name, 32))
+                        .is_some_and(|name| name == "GameType")
+            })
+            .ok_or_else(|| "no encuentro la opción del tipo de partida".into())
     }
 
     /// Los objetos de un `TArray` de punteros.
@@ -175,6 +275,26 @@ impl Ui {
             })
             .unwrap_or_default()
     }
+}
+
+/// El texto que hay en una lista de bytes: longitud (contando el cero) y letras.
+/// Así guardan su valor las opciones del juego.
+fn option_text(address: usize) -> Option<String> {
+    let data = pointer(address)?;
+    let size = read(address + 8).map(i32::from_le_bytes)?;
+    let size = usize::try_from(size)
+        .ok()
+        .filter(|n| (5..=64).contains(n))?;
+    let mut bytes = vec![0; size];
+    if !read_into(data, &mut bytes) {
+        return None;
+    }
+    let (length, text) = bytes.split_first_chunk::<4>()?;
+    if usize::try_from(i32::from_le_bytes(*length)).ok()? != text.len() {
+        return None;
+    }
+    let text = text.strip_suffix(&[0])?;
+    Some(String::from_utf8_lossy(text).into_owned())
 }
 
 /// El primer objeto vivo (no una plantilla) de cada una de esas clases o de una

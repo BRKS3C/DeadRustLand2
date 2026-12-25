@@ -37,7 +37,11 @@ Pasos para las tareas que se repiten. Las que dependen de código aún no escrit
 `drl-remote.exe` (raíz del proyecto, junto a `drl-launcher.exe`) ejecuta las acciones en orden:
 
 ```
+drl-remote start play load       # de cerrado a dentro de la partida, con el mod
 drl-remote start load            # abre el juego, llega al menú principal y carga el mod
+drl-remote play                  # desde el menú principal, entrar en la partida
+drl-remote home                  # volver al menú principal
+drl-remote quit                  # cerrar el juego (pasa por el menú y quita el mod)
 drl-remote state
 drl-remote screen                # mundo, menús y avisos (no hace falta el mod)
 drl-remote load wait:1500 key:menu wait:2500 shot:captura.png
@@ -46,10 +50,11 @@ drl-remote cmd:inspect     # anota en el log lo que hay en el motor
 drl-remote win:steam shot:aviso.png    # ver un aviso de Steam
 ```
 
-Acciones: `start`, `screen`, `state`, `win:steam`, `win:game`, `load`, `unload`, `cmd:orden` (las de `Command::from_name`), `key:menu|esc|enter|tab|space|shift|ctrl|f...`, `hold:tecla,ms` (varias con `+`: `hold:shift+w,2000`), `text:...`, `move:x,y`, `click:x,y`, `drag:x1,y1,x2,y2`, `wheel:x,y,n`, `rel:dx,dy`, `wait:ms`, `shot:f.png` (mitad de tamaño: multiplica por 2 lo que midas) y `shot:f.png@x,y,ancho,alto` (tamaño real).
+Acciones: `start`, `play`, `home`, `quit`, `screen`, `state`, `win:steam`, `win:game`, `load`, `unload`, `cmd:orden` (las de `Command::from_name`), `key:menu|esc|enter|tab|space|shift|ctrl|f...`, `hold:tecla,ms` (varias con `+`: `hold:shift+w,2000`), `text:...`, `move:x,y`, `click:x,y`, `drag:x1,y1,x2,y2`, `wheel:x,y,n`, `rel:dx,dy`, `wait:ms`, `shot:f.png` (mitad de tamaño: multiplica por 2 lo que midas) y `shot:f.png@x,y,ancho,alto` (tamaño real).
 
 - `start` tarda unos 14 s con el juego cerrado y 1,5 s si ya está en el menú. Salta vídeos, título y avisos con Intro mirando en qué pantalla está, y en partida no pulsa nada. Si no llega, dice en qué pantallas estuvo.
 - `load` con el juego cerrado lo abre pero no salta nada: usa `start load`.
+- Entrar y salir de partida: usa `play`, `home` y `quit`, no capturas y clics. `play` entra siempre en "Individual" y lo comprueba antes de pulsar "Jugar". Si avisa de que el tipo era otro, devuélvelo al acabar (ver abajo).
 - Si el juego tarda un minuto o más en aparecer, mira `logs/console_log.txt` de Steam: la fase `RunningInstallScript` larga es el instalador de Epic (ver "Arranque" en `MEMORY.md`).
 - Requiere la sesión de Windows desbloqueada. Toma el teclado y el ratón.
 - Si algo no avanza, mira `state`: lista las ventanas de Steam a la vista. Acepta tú sus avisos (el usuario no suele estar): `win:steam`, captura, léelo y pulsa. Antes de pulsar, lee qué pide: nada que cueste dinero sin preguntarle. Un conflicto de partida en Steam Cloud se resuelve sin preguntar (le da igual).
@@ -57,11 +62,29 @@ Acciones: `start`, `screen`, `state`, `win:steam`, `win:game`, `load`, `unload`,
 - Si algo bloquea las pruebas y el usuario no está, no esperes: crea lo que haga falta (una acción de `drl-remote`, un script) y apúntalo aquí. Lo que cueste dinero y quitar protecciones del PC se le preguntan; mientras, sigue con otra cosa.
 - Haz una captura antes de pulsar nada y otra después: el juego puede no estar donde lo dejaste.
 - La partida sigue mientras el menú del mod está abierto, y los zombis atacan. Antes de dejarla o de repetir pruebas largas, pausa con `key:esc`.
-- Para recibir daño: desde el vestíbulo del hotel Halperin, sal por la puerta iluminada y sigue recto; fuera hay zombis. Al morir, `key:enter` reaparece en la entrada.
+- Para recibir daño: la partida aparece donde se guardó. En la calle (Hollywood Boulevard) basta con quedarse quieto unos minutos; desde el vestíbulo del hotel Halperin, sal por la puerta iluminada y sigue recto. Al morir, `key:enter` reaparece.
 - Girar: `rel:600,0` es media vuelta.
 - Capturas fuera del repositorio. Son para que tú compruebes en directo que lo probado funciona: no se las mandes al usuario salvo que las pida.
 - No toques nada que cambie ajustes o partida más allá de lo que la prueba pida; usa "Individual" y deja el juego pausado o en el menú.
 - Compilar: copia también `target\release\drl-remote.exe` a la raíz.
+
+### La `F` al entrar en partida
+
+Al cargar sale la cinemática "F: Entrar en la partida" y no se va sola. **Púlsala en cuanto se pueda; no la dejes puesta** (pedido por el usuario el 2026-12-25). `play` pulsa `F` cada poco desde que carga el mundo hasta que hay personaje. Si entras a mano, no esperes un rato largo para luego mirar: manda `key:f` cada segundo.
+
+### Rutas de los menús con teclado
+
+No dependen de la resolución. Ninguna lista da la vuelta: pulsar flechas de sobra lleva al extremo. Comprobadas el 2026-12-25.
+
+| De → a | Teclas |
+|---|---|
+| Menú principal → "Continuar partida" | `up` ×8, `enter` |
+| Poner "Individual" (con "Jugar" seleccionado) | `down`, `left` hasta "Individual", `up` |
+| "Jugar" → dentro de la partida | `enter`, y `f` cuando cargue |
+| Partida → menú principal | `esc`, `down` ×8 ("Volver al menú principal"), `enter`, `enter` |
+| Pantalla de muerte → partida | `enter` (`esc` no hace nada) |
+
+Devolver el tipo de partida a "Pública", con "Continuar partida" seleccionada en el menú principal: `key:enter wait:1500 key:down key:right wait:500 key:up key:esc`.
 
 ## Ver una pantalla de Slint sin el juego
 

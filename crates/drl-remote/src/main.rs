@@ -9,6 +9,10 @@
 //!   título y avisos.
 //! - `screen`: mundo, menús y avisos del juego, leídos de su memoria (no hace
 //!   falta el mod).
+//! - `play`: desde el menú principal, entrar en la partida (siempre en tipo
+//!   "Individual") hasta tener personaje.
+//! - `home`: volver al menú principal.
+//! - `quit`: cerrar el juego, pasando antes por el menú principal.
 //! - `win:steam` / `win:game`: a qué ventana van las capturas y la entrada de
 //!   las acciones siguientes (al empezar, la del juego).
 //! - `load` / `unload`: cargar o quitar el mod.
@@ -29,6 +33,7 @@
 
 mod game;
 mod input;
+mod nav;
 mod screen;
 mod start;
 mod ui;
@@ -57,6 +62,9 @@ fn run(action: &str, target: &mut Target) -> Result<(), String> {
         "state" => game::print_state(),
         "screen" => println!("{}", ui::Ui::open()?.look()),
         "start" => start::run()?,
+        "play" => nav::play()?,
+        "home" => nav::home()?,
+        "quit" => nav::quit()?,
         "win" => {
             *target = match argument {
                 "game" => Target::Game,

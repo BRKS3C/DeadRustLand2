@@ -23,7 +23,7 @@ Estado: "externo" = lo dice una fuente, sin comprobar por nosotros.
 | Equipo de pruebas: NVIDIA RTX 3060 | comprobado | |
 | Slint dentro del juego se ve y responde. Panel de 600×420 a 1080p: dibujar cuesta 0,1 ms (3-4 ms entero) en su hilo y subir la textura 2,6-2,7 ms (máx. 4,2) en el hilo de render. Quieto no redibuja. Con animación continua (60 redibujos/s): 258 fps frente a 280 en el menú principal. En partida, unos 227 frente a 242 | comprobado | log, 2026-12-25 |
 | En los menús el juego muestra su puntero (una flecha roja), que es un puntero de Windows propio; en partida lo oculta | comprobado | capturas, 2026-12-25 |
-| "Continuar partida" en tipo "Individual" carga sin funciones online; después pide `F` para entrar | comprobado | 2026-12-25 |
+| "Continuar partida" en tipo "Individual" carga sin funciones online. Después sale la cinemática "F: Entrar en la partida", que se queda hasta pulsar `F`. Del botón "Jugar" a tener personaje, de 5 a 15 s | comprobado | 2026-12-25 |
 
 ### Arranque
 
@@ -39,10 +39,19 @@ Comprobado el 2026-12-25.
 
 Se leen desde `GameEngine` (mundo) y `DIGameInstance`: `MenuManager.ActiveMenus[]` → `MenuInstance.CurrentScreen` → `MenuScreen.Name`, y los avisos en `DialogPopUpManager.ActiveDialogs`.
 
-- Mundos: `Untitled` (arrancando), `EntryMap` (título y menú principal), `BHhotel_P_Main` (historia).
+- Mundos: `Untitled` (arrancando), `EntryMap` (título y menú principal). En la historia, el de la zona donde se guardó (`BHhotel_P_Main`, `Hol_Hollywood_P_Main`...).
+- Cargando o esperando la `F`: hay `PlayerController` (`Spectating`) pero sin `Pawn`. Con la `F` aparece el personaje al momento. Se llega por `DIGameInstance.LocalPlayers[0].PlayerController.Pawn`.
+- La pantalla de muerte no es un menú: se reconoce porque la vida del personaje es 0.
 - `BP_MenuInstance_FrontEnd_C`, por orden al arrancar: `Entry`, `PhotosensitivityWarning`, `AutosaveWarning`, `IntroVideo`, `Splash` (título), `UserSignIn`, `MainMenu`. "Continuar partida" es `ContinueGame`.
 - Pausa: `BP_MenuInstance_InGamePauseMenu_C` en `PauseMain`. En partida sin menús no hay ninguno abierto.
 - Avisos vistos (`BP_DialogPopUp...`): `_GameIntegrityError_C` (falta Epic Online Services), `Spinner_ConnectToService_C`, `Spinner_ContentEntitlementCheck_C`, `Spinner_ShaderPrecache_C`, `General_ReturnToMenu_C`.
+
+### Tipo de partida
+
+Comprobado el 2026-12-25.
+
+- Es la opción `Options.MainHierarchy.Online.Game.Hosting.GameType`. Valores: `Local` ("Individual"), `HostPublic`, `HostPrivate`, `HostFriends`. El juego la recuerda entre sesiones.
+- Se lee del objeto `DSFramework.Option` cuya `ReadOnlyEntry.EntryName` es `GameType`. El valor está en una lista de bytes sin reflejar (longitud de 32 bits y texto), que `drl-remote` reconoce por su forma.
 
 ### Motor (para `drl-engine`)
 
@@ -63,6 +72,7 @@ Comprobado en el juego el 2026-12-25.
 - `UObject::ProcessEvent` está en la posición 65 de la tabla virtual (RVA `0x21D0B40`). Se reconoce porque consulta `FUNC_Native` y `FUNC_HasOutParms` en las marcas de la función, y porque `AActor` la redefine en la misma posición llamándola. Las tablas virtuales van pegadas: recorrer una se mete en la siguiente.
 - El hilo del juego es el que creó la ventana de clase `UnrealWindow`. Por `ProcessEvent` pasan miles de llamadas por segundo, también en pausa; en partida, alrededor del 10 % son de otros hilos.
 - Desde `GameEngine` (dura toda la sesión) se llega a los jugadores: `GameViewport` → `World` → `GameState` → `PlayerArray`. Preparar esos datos cuesta unos 150 ms (fuera del hilo del juego); leer la vida y hacer las dos llamadas, unos 60 µs.
+- Desde el mod funcionan `MenuInstance.GoToScreen("ContinueGame", false, null, true)` y, en `MenuScreenContinueGame.ContinueCampaignBtnElement`, `OnMenuButtonClicked(MenuButton)`, que hace lo mismo que pulsar "Jugar".
 - Windows lee lo que devuelve `DllMain` como `BOOLEAN` (un solo byte). La macro `hudhook!` no devuelve nada, y 1 de cada 16 cargas fallaba cerrando el juego (`drl_agent.dll_unloaded` en el informe de errores).
 
 ### Jugadores y vida
@@ -119,6 +129,7 @@ Versión 0.12.0 (2026-05-13), de Steffen André Langnes. Gratuita pero sin códi
 | El menú dibuja su puntero solo si Windows no muestra el suyo (`GetCursorInfo`) (2026-12-25) | El usuario veía dos flechas superpuestas. Comprobado en menú principal, partida y pausa |
 | El volcado incluye los valores en vivo de los jugadores (`players.txt`) (2026-12-25) | El nombre de una propiedad no dice si es la que manda; el valor ayuda a comprobarlo |
 | Las pruebas en el juego las hace Claude con `drl-remote` siempre que se pueda (2026-12-25) | El usuario no quiere tener que estar delante del PC |
+| `drl-remote` se mueve por los menús con el teclado, no con funciones del juego llamadas desde el mod (2026-12-25) | Probadas las dos: las funciones van bien, pero exigen cargar el mod (lo que se está probando) y ahorran como mucho 1,5 s frente a los 5-15 s de carga. La `F` hay que pulsarla igual |
 | `drl-remote` sabe en qué pantalla está leyendo la memoria del juego desde fuera con `drl-engine` (`attach`), sin cargar el mod (2026-12-25) | Sirve desde el primer segundo del arranque, no depende de la resolución ni del idioma y no mezcla las pruebas con la carga del mod |
 
 ## Preguntas abiertas

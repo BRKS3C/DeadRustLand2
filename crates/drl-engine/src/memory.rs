@@ -73,6 +73,28 @@ pub fn pointer(address: usize) -> Option<usize> {
     plausible(value).then_some(value)
 }
 
+/// Un `FString` de hasta `max` letras: puntero al texto en UTF-16 y cuántas
+/// unidades tiene, contando el cero del final.
+pub fn fstring(address: usize, max: usize) -> Option<String> {
+    let data = pointer(address)?;
+    let length = read(address + 8).map(i32::from_le_bytes)?;
+    let length = usize::try_from(length).ok()?.checked_sub(1)?;
+    if length > max {
+        return None;
+    }
+    let mut bytes = vec![0; length * 2];
+    if !read_into(data, &mut bytes) {
+        return None;
+    }
+    let units: Vec<u16> = bytes
+        .as_chunks()
+        .0
+        .iter()
+        .map(|&unit| u16::from_le_bytes(unit))
+        .collect();
+    Some(String::from_utf16_lossy(&units))
+}
+
 pub fn u16_at(bytes: &[u8], offset: usize) -> u16 {
     u16::from_le_bytes([bytes[offset], bytes[offset + 1]])
 }
