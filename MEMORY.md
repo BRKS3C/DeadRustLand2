@@ -132,6 +132,8 @@ Versión 0.12.0 (2026-05-13), de Steffen André Langnes. Gratuita pero sin códi
 | `drl-remote` se mueve por los menús con el teclado, no con funciones del juego llamadas desde el mod (2026-12-25) | Probadas las dos: las funciones van bien, pero exigen cargar el mod (lo que se está probando) y ahorran como mucho 1,5 s frente a los 5-15 s de carga. La `F` hay que pulsarla igual |
 | `drl-remote` sabe en qué pantalla está leyendo la memoria del juego desde fuera con `drl-engine` (`attach`), sin cargar el mod (2026-12-25) | Sirve desde el primer segundo del arranque, no depende de la resolución ni del idioma y no mezcla las pruebas con la carga del mod |
 
+| La fase 3 hace primero los mods, con el menú actual, y después los bocetos, el menú en Slint y el mando (2026-12-25) | Los mods no dependen de que el usuario elija el modelo y se pueden probar antes |
+
 ## Preguntas abiertas
 
 1. Siendo cliente, ¿quién decide el inventario, la munición y el movimiento: tu PC o el host?

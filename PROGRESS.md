@@ -1,7 +1,7 @@
 # Progreso
 
 **Última actualización:** 2026-12-25
-**Fase actual:** 3. Mods básicos e interfaz, sin empezar. Las fases 1 y 2 están terminadas.
+**Fase actual:** 3. Mods básicos e interfaz, con sus prompts escritos y sin código todavía. Las fases 1 y 2 están terminadas.
 **Bloqueo:** ninguno.
 
 ## Hecho
@@ -51,7 +51,7 @@
 
 ## Siguiente
 
-1. Fase 3: escribir sus prompts por partes en `prompts/` (modelos de interfaz, mando y mods básicos, ver `PLANS.md`).
+1. Fase 3, por partes en `prompts/03-fase3/`. Toca `1-armazon-godmode.md`.
 2. Cuando se quiera, `prompts/02-di2save/`.
 
 ## Estado de los mods

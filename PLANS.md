@@ -56,7 +56,7 @@ Ejemplo, godmode: (1) marcar el personaje como que no puede recibir daño; (2) b
 
 Con **Slint**. Muy moderna y bastante automática.
 
-- **Varios modelos** intercambiables desde el propio programa. Se proponen con bocetos antes de construir el menú de los mods (al empezar la fase 3). Las pantallas solo emiten `Comando` y leen estado, así que cambiar de modelo no toca la lógica.
+- **Varios modelos** intercambiables desde el propio programa. Se proponen con bocetos antes de construir el menú de los mods (parte 4 de `prompts/03-fase3/`; hasta entonces, los mods salen en el menú actual). Las pantallas solo emiten `Comando` y leen estado, así que cambiar de modelo no toca la lógica.
 - **Automática** (propuesta): encuentra sola el juego y la partida, carga el mod y copia la partida antes de tocarla.
 - **Recuerda la posición:** la ventana del menú sale donde la dejó el usuario, también al volver a cargar el mod.
 - **Dentro del juego** (comprobado el 2026-12-25): se dibuja por software en un hilo propio, se sube a una textura que muestra hudhook y se le reenvían ratón y teclado. Falta el mando (fase 3).
