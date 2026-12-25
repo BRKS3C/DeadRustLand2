@@ -35,7 +35,7 @@ Acciones: `state`, `load`, `unload`, `cmd:orden` (las de `Command::from_name`), 
 
 - Requiere la sesión de Windows desbloqueada. Toma el teclado y el ratón.
 - Haz una captura antes de pulsar nada y otra después: el juego puede no estar donde lo dejaste.
-- Capturas fuera del repositorio. Para que el usuario las vea, envíaselas.
+- Capturas fuera del repositorio. Son para que tú compruebes en directo que lo probado funciona: no se las mandes al usuario salvo que las pida.
 - No toques nada que cambie ajustes o partida más allá de lo que la prueba pida; usa "Individual" y deja el juego pausado o en el menú.
 - Compilar: copia también `target\release\drl-remote.exe` a la raíz.
 

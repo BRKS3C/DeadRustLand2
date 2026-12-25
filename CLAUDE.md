@@ -16,7 +16,7 @@ Mod de código abierto para **Dead Island 2** (PC), escrito entero en Rust. Se u
 - `MEMORY.md`: datos nuevos sobre el juego o decisiones, con su porqué.
 - `PLANS.md`: solo si cambia el plan.
 - `prompts/`: borra o corrige los prompts que ya no sirvan.
-- Prueba tú en el juego con `drl-remote` (ver `SKILLS.md`); pide al usuario solo lo que no puedas comprobar así, como el mando o el cooperativo.
+- Prueba tú en el juego con `drl-remote` (ver `SKILLS.md`); pide al usuario solo lo que no puedas comprobar así, como el mando o el cooperativo. Las capturas son para que las mires tú y compruebes que funciona: no se las mandes al usuario.
 - Deja `drl-launcher.exe`, `drl_agent.dll` y `drl-remote.exe` actualizados en la raíz del proyecto.
 
 - Sube los cambios a GitHub (commit y push) siempre que haya cambios (ver `SKILLS.md`).
