@@ -25,6 +25,25 @@ Estado: "externo" = lo dice una fuente, sin comprobar por nosotros.
 | En los menús el juego muestra su puntero (una flecha roja), que es un puntero de Windows propio; en partida lo oculta | comprobado | capturas, 2026-12-25 |
 | "Continuar partida" en tipo "Individual" carga sin funciones online; después pide `F` para entrar | comprobado | 2026-12-25 |
 
+### Arranque
+
+Comprobado el 2026-12-25.
+
+- Steam ejecutaba en cada arranque el instalador de Epic Online Services (`install_script.vdf`), de 44 a 120 s antes de crear el proceso. Fallaba con error 1603: su servicio pide el grupo `Everyone` por el nombre inglés, que en un Windows en español se llama `Todos` (`SetEntriesInAcl failed with error 1332`, en `ProgramData\Epic`). Al fallar, Steam no lo daba por hecho y lo repetía.
+- Para saltarlo: `HKLM\SOFTWARE\WOW6432Node\Valve\Steam\Apps\934700\EOS`, valor `EpicOnlineServices` = DWORD 1 (se deshace borrándolo). El proceso aparece entonces a los 2 s.
+- Sin ese servicio instalado el juego avisa de que algunas funciones online pueden no estar disponibles. Sin comprobar si afecta al cooperativo.
+- `-nosplash -NoStartupMovies` no quitan los vídeos. Intro salta vídeos, avisos legales, cinemática, título y el aviso de Epic; también omite la "Caché de shaders", con riesgo de tirones.
+- De cero al menú principal: unos 14 s.
+
+### Pantallas
+
+Se leen desde `GameEngine` (mundo) y `DIGameInstance`: `MenuManager.ActiveMenus[]` → `MenuInstance.CurrentScreen` → `MenuScreen.Name`, y los avisos en `DialogPopUpManager.ActiveDialogs`.
+
+- Mundos: `Untitled` (arrancando), `EntryMap` (título y menú principal), `BHhotel_P_Main` (historia).
+- `BP_MenuInstance_FrontEnd_C`, por orden al arrancar: `Entry`, `PhotosensitivityWarning`, `AutosaveWarning`, `IntroVideo`, `Splash` (título), `UserSignIn`, `MainMenu`. "Continuar partida" es `ContinueGame`.
+- Pausa: `BP_MenuInstance_InGamePauseMenu_C` en `PauseMain`. En partida sin menús no hay ninguno abierto.
+- Avisos vistos (`BP_DialogPopUp...`): `_GameIntegrityError_C` (falta Epic Online Services), `Spinner_ConnectToService_C`, `Spinner_ContentEntitlementCheck_C`, `Spinner_ShaderPrecache_C`, `General_ReturnToMenu_C`.
+
 ### Motor (para `drl-engine`)
 
 Comprobado en el juego el 2026-12-25 (buildid 25629748). Las direcciones no se fijan: se buscan por la forma de los datos.
@@ -100,6 +119,7 @@ Versión 0.12.0 (2026-05-13), de Steffen André Langnes. Gratuita pero sin códi
 | El menú dibuja su puntero solo si Windows no muestra el suyo (`GetCursorInfo`) (2026-12-25) | El usuario veía dos flechas superpuestas. Comprobado en menú principal, partida y pausa |
 | El volcado incluye los valores en vivo de los jugadores (`players.txt`) (2026-12-25) | El nombre de una propiedad no dice si es la que manda; el valor ayuda a comprobarlo |
 | Las pruebas en el juego las hace Claude con `drl-remote` siempre que se pueda (2026-12-25) | El usuario no quiere tener que estar delante del PC |
+| `drl-remote` sabe en qué pantalla está leyendo la memoria del juego desde fuera con `drl-engine` (`attach`), sin cargar el mod (2026-12-25) | Sirve desde el primer segundo del arranque, no depende de la resolución ni del idioma y no mezcla las pruebas con la carga del mod |
 
 ## Preguntas abiertas
 

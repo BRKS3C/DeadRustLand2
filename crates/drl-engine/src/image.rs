@@ -18,9 +18,15 @@ pub struct Image {
 }
 
 impl Image {
-    pub fn main_module() -> Option<Self> {
+    /// Dónde empieza el ejecutable del propio proceso.
+    pub fn own_base() -> Option<usize> {
         // SAFETY: sin nombre devuelve el módulo del ejecutable, que no se descarga.
-        let base = unsafe { GetModuleHandleW(None) }.ok()?.0 as usize;
+        let module = unsafe { GetModuleHandleW(None) }.ok()?;
+        Some(module.0 as usize)
+    }
+
+    /// El ejecutable cargado en `base`, en el proceso que se esté leyendo.
+    pub fn at(base: usize) -> Option<Self> {
         let pe = base + memory::u32_at(&memory::read::<4>(base + 0x3C)?, 0) as usize;
         let header = memory::read::<24>(pe)?;
         if &header[..4] != b"PE\0\0" {

@@ -1,4 +1,5 @@
-//! Acceso al motor del juego (un Unreal 4.25 modificado) desde su proceso.
+//! Acceso al motor del juego (un Unreal 4.25 modificado), desde su proceso o
+//! leyéndolo desde otro.
 //!
 //! Los globales del motor se localizan por la forma de sus datos, sin
 //! direcciones fijas, y toda lectura valida el puntero.
@@ -11,7 +12,7 @@ mod objects;
 mod reflection;
 
 pub use call::{Caller, Function, ProcessEventFn};
-pub use memory::{pointer, read, read_into};
+pub use memory::{attach, pointer, read, read_into};
 pub use names::{Name, NamePool};
 pub use objects::{Header, Object, ObjectArray};
 pub use reflection::{Kind, Property, Reflection, function_flags, property_flags};
@@ -31,8 +32,15 @@ pub struct Engine {
 }
 
 impl Engine {
+    /// El motor del propio proceso (el mod, que está dentro del juego).
     pub fn find() -> Result<Self, String> {
-        let image = Image::main_module().ok_or("no pude leer la cabecera del ejecutable")?;
+        Self::find_in(Image::own_base().ok_or("no sé dónde está el ejecutable")?)
+    }
+
+    /// El motor del proceso que se esté leyendo (ver `attach`), cuyo ejecutable
+    /// empieza en `base`.
+    pub fn find_in(base: usize) -> Result<Self, String> {
+        let image = Image::at(base).ok_or("no pude leer la cabecera del ejecutable")?;
         let names = NamePool::find(&image).ok_or("no encuentro la tabla de nombres (FNamePool)")?;
         let objects =
             ObjectArray::find(&image).ok_or("no encuentro la tabla de objetos (GUObjectArray)")?;

@@ -37,15 +37,20 @@ Pasos para las tareas que se repiten. Las que dependen de código aún no escrit
 `drl-remote.exe` (raíz del proyecto, junto a `drl-launcher.exe`) ejecuta las acciones en orden:
 
 ```
+drl-remote start load            # abre el juego, llega al menú principal y carga el mod
 drl-remote state
+drl-remote screen                # mundo, menús y avisos (no hace falta el mod)
 drl-remote load wait:1500 key:menu wait:2500 shot:captura.png
 drl-remote unload          # antes de copiar una drl_agent.dll nueva
 drl-remote cmd:inspect     # anota en el log lo que hay en el motor
 drl-remote win:steam shot:aviso.png    # ver un aviso de Steam
 ```
 
-Acciones: `state`, `win:steam`, `win:game`, `load`, `unload`, `cmd:orden` (las de `Command::from_name`), `key:menu|esc|enter|tab|space|shift|ctrl|f...`, `hold:tecla,ms` (varias con `+`: `hold:shift+w,2000`), `text:...`, `move:x,y`, `click:x,y`, `drag:x1,y1,x2,y2`, `wheel:x,y,n`, `rel:dx,dy`, `wait:ms`, `shot:f.png` (mitad de tamaño: multiplica por 2 lo que midas) y `shot:f.png@x,y,ancho,alto` (tamaño real).
+Acciones: `start`, `screen`, `state`, `win:steam`, `win:game`, `load`, `unload`, `cmd:orden` (las de `Command::from_name`), `key:menu|esc|enter|tab|space|shift|ctrl|f...`, `hold:tecla,ms` (varias con `+`: `hold:shift+w,2000`), `text:...`, `move:x,y`, `click:x,y`, `drag:x1,y1,x2,y2`, `wheel:x,y,n`, `rel:dx,dy`, `wait:ms`, `shot:f.png` (mitad de tamaño: multiplica por 2 lo que midas) y `shot:f.png@x,y,ancho,alto` (tamaño real).
 
+- `start` tarda unos 14 s con el juego cerrado y 1,5 s si ya está en el menú. Salta vídeos, título y avisos con Intro mirando en qué pantalla está, y en partida no pulsa nada. Si no llega, dice en qué pantallas estuvo.
+- `load` con el juego cerrado lo abre pero no salta nada: usa `start load`.
+- Si el juego tarda un minuto o más en aparecer, mira `logs/console_log.txt` de Steam: la fase `RunningInstallScript` larga es el instalador de Epic (ver "Arranque" en `MEMORY.md`).
 - Requiere la sesión de Windows desbloqueada. Toma el teclado y el ratón.
 - Si algo no avanza, mira `state`: lista las ventanas de Steam a la vista. Acepta tú sus avisos (el usuario no suele estar): `win:steam`, captura, léelo y pulsa. Antes de pulsar, lee qué pide: nada que cueste dinero sin preguntarle. Un conflicto de partida en Steam Cloud se resuelve sin preguntar (le da igual).
 - Una ventana de administrador (`state` lo dice) no admite entrada de `drl-remote`: solo puede aceptarla el usuario.

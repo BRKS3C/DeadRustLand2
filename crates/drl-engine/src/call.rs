@@ -79,7 +79,7 @@ impl Reflection<'_> {
             "/Script/CoreUObject.Default__Object",
             "/Script/Engine.Default__Actor",
         ])?;
-        let image = Image::main_module().ok_or("no pude leer la cabecera del ejecutable")?;
+        let image = Image::at(self.engine.base).ok_or("no pude leer la cabecera del ejecutable")?;
         let vtable = memory::pointer(object.0).ok_or("Default__Object no tiene tabla virtual")?;
         let actor_vtable =
             memory::pointer(actor.0).ok_or("Default__Actor no tiene tabla virtual")?;

@@ -40,7 +40,7 @@ pub fn use_real_pixels() {
 }
 
 /// Con la pantalla bloqueada no se puede capturar ni enviar entrada.
-fn locked() -> bool {
+pub fn locked() -> bool {
     process::find("LogonUI.exe").is_some()
 }
 

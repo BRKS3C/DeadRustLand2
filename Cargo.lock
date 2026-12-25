@@ -788,6 +788,7 @@ version = "0.1.0"
 name = "drl-remote"
 version = "0.1.0"
 dependencies = [
+ "drl-engine",
  "drl-launcher",
  "drl-protocol",
  "png",

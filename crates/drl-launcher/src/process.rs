@@ -51,6 +51,11 @@ pub fn find(name: &str) -> Option<u32> {
 
 /// Indica si el proceso tiene cargada la DLL `name`.
 pub fn has_module(pid: u32, name: &str) -> windows::core::Result<bool> {
+    Ok(module_base(pid, name)?.is_some())
+}
+
+/// Dónde empieza el módulo `name` (una DLL o el propio ejecutable) del proceso.
+pub fn module_base(pid: u32, name: &str) -> windows::core::Result<Option<usize>> {
     // SAFETY: igual que en `find`.
     unsafe {
         let snapshot = Owned::new(CreateToolhelp32Snapshot(TH32CS_SNAPMODULE, pid)?);
@@ -61,11 +66,11 @@ pub fn has_module(pid: u32, name: &str) -> windows::core::Result<bool> {
         let mut next = Module32FirstW(*snapshot, &mut entry);
         while next.is_ok() {
             if from_wide(&entry.szModule).eq_ignore_ascii_case(name) {
-                return Ok(true);
+                return Ok(Some(entry.modBaseAddr as usize));
             }
             next = Module32NextW(*snapshot, &mut entry);
         }
-        Ok(false)
+        Ok(None)
     }
 }
 

@@ -1,10 +1,42 @@
 //! Lectura de la memoria del juego. Toda lectura pasa por aquí: la copia la hace
 //! Windows, así que una dirección mala da `None` en vez de cerrar el juego.
+//!
+//! El mod lee su propio proceso. Una herramienta de fuera puede leer el del
+//! juego con `attach`, sin cargar nada dentro.
 
 use std::ffi::c_void;
+use std::sync::atomic::{AtomicPtr, Ordering};
 
+use windows::Win32::Foundation::{CloseHandle, HANDLE};
 use windows::Win32::System::Diagnostics::Debug::ReadProcessMemory;
-use windows::Win32::System::Threading::GetCurrentProcess;
+use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcess, PROCESS_VM_READ};
+
+/// El proceso que se lee. Nulo: el propio.
+static TARGET: AtomicPtr<c_void> = AtomicPtr::new(std::ptr::null_mut());
+
+/// A partir de ahora se lee el proceso `pid`, y solo se puede leer: las llamadas
+/// al juego necesitan estar dentro de él.
+pub fn attach(pid: u32) -> Result<(), String> {
+    // SAFETY: solo pide permiso de lectura.
+    let process = unsafe { OpenProcess(PROCESS_VM_READ, false, pid) }
+        .map_err(|e| format!("no pude abrir el proceso: {e}"))?;
+    let previous = TARGET.swap(process.0, Ordering::Relaxed);
+    if !previous.is_null() {
+        // SAFETY: lo abrió esta función y ya no se usa.
+        let _ = unsafe { CloseHandle(HANDLE(previous)) };
+    }
+    Ok(())
+}
+
+fn target() -> HANDLE {
+    let process = TARGET.load(Ordering::Relaxed);
+    if process.is_null() {
+        // SAFETY: devuelve un identificador fijo del propio proceso.
+        unsafe { GetCurrentProcess() }
+    } else {
+        HANDLE(process)
+    }
+}
 
 /// Si la dirección puede ser un puntero de un programa de 64 bits.
 pub fn plausible(address: usize) -> bool {
@@ -20,7 +52,7 @@ pub fn read_into(address: usize, buffer: &mut [u8]) -> bool {
     // SAFETY: Windows comprueba el origen; el destino es `buffer` entero.
     let read = unsafe {
         ReadProcessMemory(
-            GetCurrentProcess(),
+            target(),
             address as *const c_void,
             buffer.as_mut_ptr().cast(),
             buffer.len(),

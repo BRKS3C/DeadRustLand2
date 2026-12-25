@@ -5,6 +5,10 @@
 //! `drl-remote acción [acción...]`, en orden y parando en la primera que falle:
 //!
 //! - `state`: qué hay abierto ahora mismo, incluidos los avisos que esperan.
+//! - `start`: abrir el juego y dejarlo en el menú principal, saltando vídeos,
+//!   título y avisos.
+//! - `screen`: mundo, menús y avisos del juego, leídos de su memoria (no hace
+//!   falta el mod).
 //! - `win:steam` / `win:game`: a qué ventana van las capturas y la entrada de
 //!   las acciones siguientes (al empezar, la del juego).
 //! - `load` / `unload`: cargar o quitar el mod.
@@ -26,6 +30,8 @@
 mod game;
 mod input;
 mod screen;
+mod start;
+mod ui;
 
 use std::process::ExitCode;
 use std::thread;
@@ -49,6 +55,8 @@ fn run(action: &str, target: &mut Target) -> Result<(), String> {
     let (name, argument) = action.split_once(':').unwrap_or((action, ""));
     match name {
         "state" => game::print_state(),
+        "screen" => println!("{}", ui::Ui::open()?.look()),
+        "start" => start::run()?,
         "win" => {
             *target = match argument {
                 "game" => Target::Game,

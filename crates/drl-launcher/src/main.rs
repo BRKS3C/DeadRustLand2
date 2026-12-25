@@ -5,11 +5,8 @@ use std::process::ExitCode;
 use std::thread;
 use std::time::Duration;
 
-use drl_launcher::process;
+use drl_launcher::{launch_game, process};
 use drl_protocol::{AGENT_DLL, GAME_PROCESS, MENU_KEY};
-
-/// Dirección con la que Steam arranca el juego.
-const STEAM_URL: &str = "steam://rungameid/934700";
 
 fn main() -> ExitCode {
     match run() {
@@ -67,10 +64,7 @@ fn wait_for_game() -> Result<u32, String> {
 
     if process::find(GAME_PROCESS).is_none() {
         println!("Abriendo Dead Island 2 desde Steam...");
-        std::process::Command::new("cmd")
-            .args(["/C", "start", "", STEAM_URL])
-            .status()
-            .map_err(|e| format!("No pude avisar a Steam: {e}"))?;
+        launch_game()?;
     }
 
     println!("Esperando a la ventana del juego...");

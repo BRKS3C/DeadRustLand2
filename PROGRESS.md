@@ -42,11 +42,14 @@
   - La vida del menú es la del HUD mientras los zombis atacan (72 de 2808 en los dos) y al morir (0, "muerto"). Al reaparecer vuelve a 2808.
   - En el menú principal y mientras carga la partida sale "sin personaje"; al entrar vuelve la vida.
   - 12 vueltas de cargar, abrir el menú y quitar el mod sin fallos.
+- `drl-remote start` abre el juego y lo deja en el menú principal, y `drl-remote screen` dice en qué pantalla está. `drl-engine` puede leer el juego desde fuera.
+- **Comprobado en el juego (2026-12-25):** cuatro arranques desde cerrado, de 13,7 a 14,3 s (antes, más de minuto y medio); con el juego ya en el menú, 1,5 s; en partida se niega sin pulsar nada; `start load` deja el mod cargado y enganchado.
+- En el PC de pruebas se marcó en el registro el instalador de Epic como hecho (ver "Arranque" en `MEMORY.md`).
 - **Sin comprobar:** con varios jugadores (solo puede probarlo el usuario).
 
 ## Siguiente
 
-1. `prompts/04-pruebas-rapidas/`: arrancar sin intros y moverse por los menús solo (pedido por el usuario el 2026-12-25).
+1. `prompts/04-pruebas-rapidas/2-menus.md`: entrar y salir de partida solo (pedido por el usuario el 2026-12-25).
 2. Fase 3: escribir sus prompts por partes en `prompts/` (modelos de interfaz, mando y mods básicos, ver `PLANS.md`).
 3. Cuando se quiera, `prompts/02-di2save/`.
 
