@@ -21,6 +21,7 @@ Estado: "externo" = lo dice una fuente, sin comprobar por nosotros.
 | Denuvo retirado el 2025-10-23 | externo | [PCGamingWiki](https://www.pcgamingwiki.com/wiki/Dead_Island_2) |
 | Usa Epic Online Services, también en Steam (carga `EOSSDK-Win64-Shipping.dll`) | comprobado | módulos del proceso |
 | Equipo de pruebas: NVIDIA RTX 3060 | comprobado | |
+| Slint dentro del juego se ve y responde. Panel de 600×420 a 1080p: dibujar cuesta 0,1 ms (3-4 ms entero) en su hilo y subir la textura 2,6-2,7 ms (máx. 4,2) en el hilo de render. De 264 fps con el menú cerrado a 257-266 con unos 55 redibujos por segundo; quieto no redibuja | comprobado | log y prueba del usuario, 2026-12-25 |
 
 ### Motor (para `drl-engine`)
 
@@ -51,8 +52,8 @@ Versión 0.12.0 (2026-05-13), de Steffen André Langnes. Gratuita pero sin códi
 | Acceso al motor escrito por nosotros (`drl-engine`) | El usuario quiere todo en Rust y no encontramos un crate maduro para reflexión de UE4 en vivo |
 | Overlay con [hudhook](https://github.com/veeenu/hudhook) 0.9.3 (imgui sobre DX12, licencia MIT) | Rust, soporta DX12; requiere Rust 1.85 o superior |
 | Inyector propio en `drl-launcher`, no el de hudhook | El de hudhook devuelve éxito aunque `LoadLibraryW` falle |
-| Interfaz en Slint, con varios modelos intercambiables (2026-12-25) | La pide el usuario |
-| Dentro del juego, Slint dibuja por software en un hilo propio y el hilo del juego solo sube la textura (2026-12-25) | El dibujo no frena el juego y Slint no puede salir de su hilo. El hilo se para antes de `hudhook::eject` |
+| Interfaz en Slint, con varios modelos intercambiables, también en el menú del juego (2026-12-25) | La pide el usuario y la prueba dentro del juego salió bien |
+| Dentro del juego, Slint dibuja por software en un hilo propio y el hilo del juego solo sube la textura (2026-12-25) | El dibujo no frena el juego y Slint no puede salir de su hilo. El hilo se para antes de `hudhook::eject`. Si el panel crece, el coste a vigilar es la subida de la textura |
 | hudhook se toma de git, commit `a08814e`, no de crates.io (2026-12-25) | En la 0.9.3 cada `replace_texture` pierde el búfer de subida (memoria que crece sin parar). Volver a crates.io cuando salga la versión siguiente |
 | `i-slint-core` como dependencia directa, con `image-decoders` y `svg` (2026-12-25) | Solo los backends de Slint las activan; sin ellas no compilan los iconos de los controles |
 | Licencia gratuita de Slint: se muestra `AboutSlint` en la pantalla | Es su condición. La otra opción es GPLv3 |
@@ -61,6 +62,7 @@ Versión 0.12.0 (2026-05-13), de Steffen André Langnes. Gratuita pero sin códi
 | Prompts divididos en partes y graphify para consultar el código (2026-12-25) | Ahorrar tokens |
 | Lista de objetos generada desde el juego | Sigue las actualizaciones y no depende de los CSV de di2save |
 | Para ayudar a un host, la vía segura es que tenga el mod | En Unreal el host tiene la autoridad |
+| El menú dibuja su puntero solo si Windows no muestra el suyo (`GetCursorInfo`) (2026-12-25, **sin comprobar**) | El usuario veía dos flechas superpuestas |
 
 ## Preguntas abiertas
 
@@ -68,5 +70,4 @@ Versión 0.12.0 (2026-05-13), de Steffen André Langnes. Gratuita pero sin códi
 2. ¿Admite un arma más mejoras que sus huecos normales, y se conservan al guardar?
 3. ¿Qué llamada RPC del juego sirve para enviar órdenes entre jugadores?
 4. ¿Funciona como proxy `dwmapi.dll` u otra de las candidatas?
-5. ¿Se ve y responde Slint dentro del juego sin bajar los fps? (El código está; falta medirlo en el juego.)
-6. ¿Qué combinaciones de mando deja libres el juego?
+5. ¿Qué combinaciones de mando deja libres el juego?

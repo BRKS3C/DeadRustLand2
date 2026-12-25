@@ -58,7 +58,7 @@ Con **Slint**. Muy moderna y bastante automática.
 - **Varios modelos** intercambiables desde el propio programa. Se proponen con bocetos antes de construir el menú de los mods (al empezar la fase 3). Las pantallas solo emiten `Comando` y leen estado, así que cambiar de modelo no toca la lógica.
 - **Automática** (propuesta): encuentra sola el juego y la partida, carga el mod y copia la partida antes de tocarla.
 - **Recuerda la posición:** la ventana del menú sale donde la dejó el usuario, también al volver a cargar el mod.
-- **Dentro del juego** (sin comprobar): Slint no dibuja sobre el DX12 del juego por sí solo. Se probará a dibujarlo por software en una textura, mostrarla con hudhook y reenviarle ratón, teclado y mando. Si no va, el menú del juego se queda en imgui y Slint solo en el programa.
+- **Dentro del juego** (comprobado el 2026-12-25): se dibuja por software en un hilo propio, se sube a una textura que muestra hudhook y se le reenvían ratón y teclado. Falta el mando (fase 3).
 - **Licencia:** la [royalty-free de Slint](https://slint.dev/agreements/slint-royalty-free-license.pdf) es gratis en escritorio si se muestra que se usa Slint (widget `AboutSlint` o insignia). La otra opción gratuita es GPLv3.
 
 ## Mando

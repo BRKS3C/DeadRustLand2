@@ -1,6 +1,7 @@
 //! Menú de prueba dentro del juego.
 
 use std::fs;
+use std::mem::size_of;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use drl_protocol::{Command, MENU_KEY};
@@ -9,7 +10,9 @@ use hudhook::windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use hudhook::windows::Win32::UI::Input::KeyboardAndMouse::{
     GetKeyboardLayout, MAPVK_VK_TO_CHAR, MapVirtualKeyExW,
 };
-use hudhook::windows::Win32::UI::WindowsAndMessaging::{GetWindowThreadProcessId, WM_KEYDOWN};
+use hudhook::windows::Win32::UI::WindowsAndMessaging::{
+    CURSOR_SHOWING, CURSORINFO, GetCursorInfo, GetWindowThreadProcessId, WM_KEYDOWN,
+};
 use hudhook::{BeforeWndProc, ImguiRenderLoop, MessageFilter, RenderContext};
 use tracing::{info, warn};
 
@@ -22,6 +25,8 @@ pub struct Menu {
     toggle_pressed: AtomicBool,
     unload_requested: bool,
     show_slint: bool,
+    /// Si Windows enseñaba su puntero la última vez que se miró con el menú abierto.
+    windows_cursor: Option<bool>,
     slint: SlintPanel,
     stats: Stats,
 }
@@ -33,6 +38,7 @@ impl Default for Menu {
             toggle_pressed: AtomicBool::new(false),
             unload_requested: false,
             show_slint: true,
+            windows_cursor: None,
             slint: SlintPanel::default(),
             stats: Stats::default(),
         }
@@ -51,6 +57,22 @@ impl Menu {
                 self.unload_requested = true;
             }
         }
+    }
+
+    /// El menú solo dibuja su puntero si Windows no está enseñando ya el suyo:
+    /// si no, se ven dos flechas.
+    fn needs_own_cursor(&mut self) -> bool {
+        if !self.visible {
+            self.windows_cursor = None;
+            return false;
+        }
+        let shown = windows_cursor_visible();
+        if self.windows_cursor != Some(shown) {
+            self.windows_cursor = Some(shown);
+            let state = if shown { "visible" } else { "oculto" };
+            info!("puntero de Windows: {state}");
+        }
+        !shown
     }
 
     /// Traduce la entrada del jugador a órdenes. El mando se añadirá aquí.
@@ -73,6 +95,17 @@ fn key_char(window: HWND, virtual_key: u32) -> Option<char> {
     char::from_u32(code & 0x7FFF_FFFF)
 }
 
+/// El juego enseña el puntero de Windows en sus menús y lo oculta en partida.
+fn windows_cursor_visible() -> bool {
+    let mut info = CURSORINFO {
+        cbSize: size_of::<CURSORINFO>() as u32,
+        ..Default::default()
+    };
+    // SAFETY: solo escribe en `info`, que declara su tamaño.
+    let read = unsafe { GetCursorInfo(&mut info) }.is_ok();
+    read && info.flags.0 & CURSOR_SHOWING.0 != 0 && !info.hCursor.is_invalid()
+}
+
 impl ImguiRenderLoop for Menu {
     fn initialize<'a>(&'a mut self, ctx: &mut Context, render: &'a mut dyn RenderContext) {
         // Sin esto imgui escribe `imgui.ini` en la carpeta del juego. La posición
@@ -86,7 +119,7 @@ impl ImguiRenderLoop for Menu {
     }
 
     fn before_render<'a>(&'a mut self, ctx: &mut Context, render: &'a mut dyn RenderContext) {
-        ctx.io_mut().mouse_draw_cursor = self.visible;
+        ctx.io_mut().mouse_draw_cursor = self.needs_own_cursor();
 
         // imgui avisa unos segundos después de mover una ventana.
         if self.unload_requested || ctx.io().want_save_ini_settings {

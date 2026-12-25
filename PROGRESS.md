@@ -1,8 +1,8 @@
 # Progreso
 
 **Última actualización:** 2026-12-25
-**Fase actual:** 1. Carga y menú funcionando en el juego; la prueba de Slint está escrita y falta probarla en el juego.
-**Bloqueo:** esperando la prueba del usuario en el juego.
+**Fase actual:** 1. Terminada salvo confirmar el arreglo del puntero doble.
+**Bloqueo:** esperando que el usuario lo pruebe.
 
 ## Hecho
 
@@ -18,12 +18,16 @@
 - El menú guarda la posición de sus ventanas en `%LOCALAPPDATA%\DeadRustLand2\menu.ini` (**sin comprobar en el juego**).
 - `drl-ui`: pantalla de prueba en Slint (botón, interruptor con animación continua, campo de texto) dibujada por software en su propio hilo. El menú la muestra en una ventana aparte, "Panel en Slint", con ratón y teclado, y mide fps y tiempos.
 - **Comprobado fuera del juego** (ejemplo `preview` y test del hilo): se dibuja con fuentes del sistema, tildes e iconos; responden el botón, el interruptor y la escritura con `ñ` y `á`; el hilo se para.
-- **Sin comprobar en el juego:** todo lo anterior de Slint, el rendimiento y que "Quitar el mod" siga funcionando con el hilo de la interfaz.
+- **Comprobado en el juego (2026-12-25):** el panel de Slint se ve y responde (confirmado por el usuario), sin caída notable de fps, y "Quitar el mod" funciona con el hilo de la interfaz: la DLL sale y el juego sigue. Medidas en `MEMORY.md`.
+- Arreglado el puntero doble que vio el usuario: el menú solo dibuja el suyo si Windows no muestra el propio. El log dice cuál de los dos casos hay (**sin comprobar**).
+- **Sin comprobar:** que las ventanas salgan donde se dejaron al volver a cargar (`menu.ini` sí se guarda).
+- La pantalla de prueba y las medidas (`stats.rs`) se borran cuando el menú de verdad las sustituya (fase 3).
 
 ## Siguiente
 
-1. Prueba en el juego y anotar el resultado: `prompts/01-fase-1/3-slint-en-el-juego.md`.
-2. Cuando se quiera, `prompts/02-di2save/`.
+1. Confirmar en el juego el puntero y la posición de las ventanas al recargar.
+2. Cerrar la fase 1 y escribir los prompts de la fase 2 (hablar con el motor).
+3. Cuando se quiera, `prompts/02-di2save/`.
 
 ## Estado de los mods
 
