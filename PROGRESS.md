@@ -59,11 +59,15 @@
   - Los dos métodos crean zombis generados en unos 250 ms; atacan (agarran, con godmode la vida no baja).
   - 1, 2, 3 y 4 a la vez; un tipo sin cargar de `Expansion02` (`Whipper_Generic`).
   - `off` y quitar el mod los borran al momento, también a 0,1 s de pedirlos. 30 borrados seguidos sin cierres.
+- **Comprobado (2026-12-25), invitado en la sala de un amigo:**
+  - Godmode sobre mí **no funciona** con ningún método: con "daño a cero" y `bCanBeDamaged` la vida baja, y "rellenar la vida" no deja fijarla. El mod lo detecta y se apaga solo.
+  - "Ir junto a él" tampoco: `ServerRequestGoto` no me mueve, ni con `bNoCheck`. Se quitó ese método.
+  - Arreglado un falso "funciona" del teletransporte cuando ya se salía a menos de 3 m del destino.
 - **Sin comprobar:**
   - Invocar zombis sobre otro jugador (`spawn@ID`), y lo que ve un invitado de los zombis invocados.
   - Las casillas, listas y estado nuevos del menú del mod (no se ha abierto desde el cambio).
   - El rechazo "sobre otro jugador solo puede el host" como invitado (se añadió después de la prueba).
-  - Godmode sobre mí siendo invitado, godmode y teletransporte sobre otro siendo host.
+  - Godmode y teletransporte sobre otro siendo host (hace falta que un amigo entre en mi sala).
   - El método "rellenar la vida" y `drl-remote slayer:N`.
 
 ## Siguiente
@@ -78,7 +82,7 @@ Valores: ✅ funciona, ❌ no funciona, ❓ sin probar.
 
 | Mod | Solo | Host → amigo | Cliente, host con mod | Cliente, host sin mod |
 |---|---|---|---|---|
-| Godmode | ✅ | ❓ | ❓ | sobre mí ❓, sobre otro ❌ |
+| Godmode | ✅ | ❓ | ❓ | ❌ |
 | Traer junto a mí | no aplica | ❓ | ❓ | ❌ |
 | Ir junto a él | no aplica | ❓ | ❓ | ❌ |
 | Invocar zombis (solo host) | ✅ | ❓ | ❓ | ❌ |

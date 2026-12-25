@@ -4,6 +4,8 @@
 //! 1. El del propio juego, que solo tiene el host: lo pide al `GameMode`.
 //! 2. `Actor.K2_TeleportTo`.
 //!
+//! Siendo invitado no hay forma conocida: el host corrige `K2_TeleportTo` e
+//! ignora `ServerRequestGoto` (se probó el 2026-12-25).
 //! El host puede devolver a su sitio a quien se mueve, así que la posición se
 //! relee un rato después.
 
@@ -247,7 +249,10 @@ impl Applied for Moved {
         let Some(at) = (unsafe { ctx.game.location(pawn) }) else {
             return Check::Pending;
         };
-        let near = distance(at, self.target) < NEAR;
+        // Estar cerca del destino no basta: si ya se salía de al lado, sin
+        // moverse también se estaría cerca.
+        let off = distance(at, self.target);
+        let near = off < NEAR && off < distance(at, self.origin);
         if near && self.arrived.is_none() {
             self.arrived = Some(Instant::now());
         }

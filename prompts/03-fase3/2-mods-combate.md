@@ -12,6 +12,6 @@ El armazón de mods ya existe (`crates/drl-features`). Lee `SKILLS.md` ("Añadir
 - **Munición infinita y sin recarga:** `ClipAmmoHandlerBase.bInfiniteAmmoInReserve` y `bInfiniteClip`; `ServerRequestAmmoSetToValue(Int)`.
 - **Llegar al arma:** `DICharacter.PaperDollComponent`. En un arma de fuego, `RangedWeaponModulesComponent` → `InlineAmmoConfigsWithSupportedFireModes[].AmmoHandler`. Reaplicar al cambiar de arma.
 
-**Prueba:** en sala pública (`SKILLS.md`, "Probar en salas públicas").
+**Prueba:** en una sala de "Partida rápida" (`SKILLS.md`, "Probar en salas públicas"), como invitado y como host.
 
 Si la partida de pruebas no tiene a mano un arma de fuego, dilo y deja la munición como "sin comprobar".

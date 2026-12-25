@@ -118,11 +118,14 @@ Pedido por el usuario (2026-12-25): los mods se prueban **siempre** en salas de 
 2. Si con un matazombis no aparece gente, prueba con el otro (el usuario tiene dos activos). Si no aparece nadie con ninguno, en solitario, anótalo como "sin probar en público" y díselo.
 3. Cada mod se prueba con la gente. Si un método no sirve sin ser el host, busca e inventa otros.
 4. **Con desconocidos:** sobre mi personaje, cualquier mod de ayuda. Sobre ellos, solo godmode y traerlos junto a mí: una vez, fuera de combate y dejándolo como estaba (godmode apagado, devuelto a su sitio).
-5. **Solo con un amigo que el usuario confirme en esa sesión:** zombis, trolleos, hordas, matar zombis, cámara lenta, y los métodos para cambiar a otro jugador o su partida sin ser el host. Lo más seguro es una sala "Solo amigos", donde no entra nadie más.
+5. **Solo con un amigo que el usuario confirme en esa sesión:** zombis, trolleos, hordas, matar zombis, cámara lenta, y los métodos para cambiar a otro jugador o su partida sin ser el host. Si hay alguien en la sala y el usuario aún no ha dicho quién es, pregúntaselo.
 6. Los nombres de otros jugadores no van a los documentos ni al repositorio.
 7. Al acabar, apaga el mod y sal al menú. Con gente en la sala, no cuentes con que la pausa detenga el juego (sin comprobar).
 
-El usuario dice (2026-12-25) que quienes salen en "Partida rápida" son conocidos suyos que dejan el juego abierto, AFK, para las pruebas. No se puede comprobar y "Partida rápida" mete con cualquiera, así que no vale como permiso para el punto 5.
+Lo que ha contado el usuario (2026-12-25):
+
+- Sus amigos juegan desde Epic y él desde Steam; ya no tiene cuenta de Epic, así que **no puede agregarlos**: no hay sala "Solo amigos" posible y se encuentran por "Partida rápida".
+- Dice que quienes salen ahí son amigos suyos que dejan el juego abierto para las pruebas y que no les importa. Como "Partida rápida" mete con cualquiera, el punto 5 necesita que lo confirme en esa sesión para la persona que esté en la sala. Una confirmación basta para toda la sesión con esa persona.
 
 ## Probar en cooperativo
 

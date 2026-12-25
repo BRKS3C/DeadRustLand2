@@ -104,6 +104,14 @@ Comprobado el 2026-12-25 siendo host.
 - El jugador se identifica por `PlayerState.PlayerID`, que cambia al volver a entrar.
 - El usuario recuerda ver llegar a un jugador traído con el mod siendo yo invitado. Era en la pantalla de este PC, que es la que engaña: no cuenta como que funciona hasta verlo en la del otro o probarlo siendo host.
 
+### Como invitado
+
+Comprobado el 2026-12-25 en la sala de un amigo.
+
+- El daño lo decide el host: nada de lo que se cambie aquí lo frena. Al cambiar de zona el host, mi personaje se queda sin entrar hasta pulsar `F`.
+- `DIPlayerCharacter.ServerRequestGoto(posición, rotación, bNoCheck)` no hace nada llamada desde un invitado.
+- Llamadas al host que quedan por probar, con un amigo: `DIPlayerCharacter.ServerKill(actor)` (matar zombis siendo invitado) y `ServerRequestKnockback(objetivo, ...)` (lanzar por los aires). No se ha visto ninguna para curarse, ser invulnerable o hacer que los zombis me ignoren.
+
 ### Zombis
 
 Todo del 2026-12-25, siendo host.
@@ -121,6 +129,8 @@ Todo del 2026-12-25, siendo host.
 ### Online
 
 - Se juega online aunque el servicio de Epic Online Services no esté instalado (comprobado el 2026-12-25). "Partida rápida" mete en la sala de cualquiera. Una vez se perdió la conexión (`0x001B`) y el juego volvió solo al menú.
+
+- El usuario juega en Steam y sus amigos en Epic, y coinciden por "Partida rápida". Ya no tiene cuenta de Epic: no puede agregarlos ni usar salas de amigos (dicho por él, 2026-12-25).
 
 ### Partida guardada
 
