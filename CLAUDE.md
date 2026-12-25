@@ -52,9 +52,9 @@ Borra los prompts que ya no sirvan, dile al usuario que haga `/clear` y dale el 
 - Todo lo que se puede hacer con teclado y ratón se puede hacer con mando.
 - Validar punteros antes de usarlos. Si un método falla, se anota en el log y se desactiva; no debe cerrar el juego.
 
-## Repositorio público
+## Repositorio
 
-No se sube: datos personales (correos, nombres de usuario, rutas locales), archivos o assets del juego, partidas `.sav`, volcados del SDK, ni código o bases de datos de di2save (es de código cerrado).
+Es privado desde el 2026-12-25, pero se trata como si pudiera volver a ser público. No se sube: datos personales (correos, nombres de usuario, rutas locales), archivos o assets del juego, partidas `.sav`, volcados del SDK, ni código o bases de datos de di2save (es de código cerrado).
 
 ## Idioma
 

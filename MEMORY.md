@@ -60,6 +60,8 @@ Comprobado en el juego el 2026-12-25 (buildid 25629748). Las direcciones no se f
 - Nombres con `FNamePool` (RVA `0x6CF4C80`); bloques de `0x20000`, cabecera de entrada de 16 bits (`longitud << 6 | ancho`), alineadas a 2.
 - `GUObjectArray.ObjObjects` por trozos: 65536 elementos por trozo, 24 bytes cada uno (RVA `0x6D28680`, la misma que da DI2-model-swap). Caben 2 162 688.
 - `UObject` estándar: índice `+0x0C`, clase `+0x10`, nombre `+0x18`, exterior `+0x20`.
+- Cada elemento de `GUObjectArray`: puntero, marcas `+8`, grupo `+12`, número de serie `+16`. Un actor destruido sigue en memoria, con sus datos, hasta la limpieza (cerca de un minuto), con la marca `PendingKill` (bit 29): quien lea la memoria tiene que mirarla.
+- Para pasar a una función: una interfaz son dos punteros (objeto y su tabla de interfaz, 8 bytes antes de la primera propiedad de la clase) y un delegado son índice, número de serie, y nombre de la función.
 - Unos 573 000 objetos y 9 600 clases en partida; 349 000 y 8 700 en el menú principal. Buscar los globales cuesta 15 ms; recorrer todos los objetos, de 0,8 a 1,5 s: no vale hacerlo en cada fotograma.
 - Historia: `BP_Base_PlayerController_C`, `BP_Story_PlayerState_C`, `BP_Story_GameState_C` en el nivel persistente del mapa (`BHhotel_P_Main`). Menú principal: mapa `EntryMap`, `BP_Frontend_PlayerController_C`, `DIPlayerState`, `DIGameState`.
 - Al buscar instancias hay que descartar las plantillas: `Default__*` y `*_GEN_VARIABLE`.
@@ -100,18 +102,21 @@ Comprobado el 2026-12-25 siendo host.
 - `DamageableComponent.SetGlobalDamageMultiplier(0)` (en `DICharacter.DamageComponent`) sí, también el fuego. `Actor.bCanBeDamaged = false` también.
 - Como invitado manda el host: `K2_TeleportTo` sobre mi personaje se corrige en menos de 3 s. Sobre otro jugador solo cambia mi pantalla, así que releer la posición daba un falso "funciona": lo que cambie a otro se rechaza si no se es host.
 - El jugador se identifica por `PlayerState.PlayerID`, que cambia al volver a entrar.
+- El usuario recuerda ver llegar a un jugador traído con el mod siendo yo invitado. Era en la pantalla de este PC, que es la que engaña: no cuenta como que funciona hasta verlo en la del otro o probarlo siendo host.
 
 ### Zombis
 
 Todo del 2026-12-25, siendo host.
 
 - La tabla de nombres tiene la ruta de todas las clases de enemigo (`/Game/.../Enemies/.../BP_*_C`, unas 150 tras quitar proyectiles y bases), cargadas o no; las cargadas dependen de la zona. `MakeSoftClassPath` → `Conv_SoftClassPathToSoftClassRef` → `LoadClassAsset_Blocking` carga cualquiera.
-- Hay además un grupo de aparición por tipo: `DA_EmergentSpawnableGroup_*`.
-- `AIBlueprintHelperLibrary.SpawnAIFromClass` y `BeginDeferredActorSpawnFromClass` + `FinishSpawningActor` crean el zombi con IA, pero en cruz: sin animación y con la malla `SK_BaseZombiePreview`.
-- Le falta lo que el juego pone a los suyos en `ProceduralComponent.PropertyInitializationInfo`: `GenerationContext` con semilla, `ProceduralPropertiesDefinition` (`DA_ProceduralPropertiesDefinition_<Familia>`), rareza y nivel. Un enemigo generado tiene además `ProceduralProperties` distinto de nulo.
-- Escribirlo después de crearlo y llamar a `OnRep_PropertyInitializationInfo` no genera nada.
-- `SpawnableGroupsLibrary.PickSpawnableFromSet` + `SpawnHandlerLibrary.RequestSpawn` (sin callback) devuelve `true` y no aparece nada.
-- El componente `ProceduralCharacterProperties` es nativo: existe antes de `FinishSpawningActor`. Con el contexto escrito ahí, al cabo de 1 s no había datos; el mod borró el zombi y el juego se cerró 0,6 s después ("Fatal error"). La causa (¿borrarlo a medio generar?) está sin confirmar.
+- **Se piden al sistema de apariciones del juego** y llegan generados en unos 250 ms. Dos formas que funcionan:
+  - `SpawnHandlerLibrary.RequestSpawn` con un `EmergentSystem.RuntimeSpawnable` creado con `GameplayStatics.SpawnObject`, al que se le escribe `ClassToSpawn`.
+  - `RequestSpawnActorTask.SpawnActor` + `ReadyForActivation`. El contexto tiene que ser dueño de tareas: vale el `AIController` de un zombi; con el personaje del jugador devuelve nulo.
+- `RequestSpawn` **sin `SpawnCallback` devuelve `true` y no crea nada**. Vale un delegado a cualquier función sin parámetros (`Actor.ForceNetUpdate`).
+- El juego no dice cuál ha creado: se reconocen con `GetAllActorsOfClass` (nuevos, de la clase pedida y cerca del sitio).
+- Crearlos a mano (`SpawnAIFromClass` o `BeginDeferredActorSpawnFromClass`, también con el contexto de generación escrito antes de terminar) los deja en cruz, con `SK_BaseZombiePreview`, sin `ProceduralProperties` ni `AgentComponent`. No es cuestión de esperar.
+- El cierre de la primera prueba vino de borrar uno de esos a 1 s de crearlo. Borrar uno ya generado con `K2_DestroyActor`, incluso a los 0,1 s de llegar, no cierra el juego (30 seguidos).
+- `AgentComponent.DespawnAgent`, la retirada del propio juego, funciona pero tarda de 5 a 60 s: no vale para apagar un mod.
 
 ### Online
 

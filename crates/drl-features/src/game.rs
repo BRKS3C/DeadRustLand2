@@ -315,11 +315,29 @@ impl Game {
     /// Si el objeto guardado sigue siendo el mismo.
     pub fn alive(&self, handle: Handle) -> bool {
         self.objects.get(handle.index) == Some(handle.object)
+            && !self.objects.destroyed(handle.index)
             && self.handle(handle.object) == Some(handle)
+    }
+
+    /// Si es un objeto ya destruido del que aún quedan los datos.
+    pub fn destroyed(&self, object: Object) -> bool {
+        let header = object.header();
+        header.is_some_and(|header| self.objects.destroyed(header.index))
     }
 
     pub fn is_a(&self, object: Object, class: Object) -> bool {
         self.caller.is_a(object, class)
+    }
+
+    /// Un delegado que apunta a esa función de ese objeto, como bytes para
+    /// dárselo a una llamada. Falta si nadie ha hecho aún una referencia débil
+    /// al objeto.
+    pub fn delegate(&self, object: Object, function: &Function) -> Option<Vec<u8>> {
+        let index = object.header()?.index;
+        let serial = self.objects.serial(index).filter(|&serial| serial != 0)?;
+        let name = function.object.header()?.name;
+        let parts = [index, serial as u32, name.id, name.number];
+        Some(parts.into_iter().flat_map(u32::to_le_bytes).collect())
     }
 
     /// Llama una función del juego.
@@ -429,22 +447,9 @@ impl Game {
             .collect()
     }
 
-    pub fn int(&self, object: Object, offset: usize) -> Option<i32> {
-        read(object.0 + offset).map(i32::from_le_bytes)
-    }
-
-    pub fn set_int(&self, object: Object, offset: usize, value: i32) -> bool {
-        write(object.0 + offset, &value.to_le_bytes())
-    }
-
-    /// Un enumerado de un byte o un `bool` entero.
-    pub fn set_byte(&self, object: Object, offset: usize, value: u8) -> bool {
-        write(object.0 + offset, &[value])
-    }
-
-    /// Cambia una referencia a un objeto que ya esté referenciado por otro sitio.
-    pub fn set_child(&self, object: Object, offset: usize, value: Object) -> bool {
-        write(object.0 + offset, &(value.0 as u64).to_le_bytes())
+    /// Copia bytes tal como los dio el juego, como una referencia blanda.
+    pub fn set_bytes(&self, object: Object, offset: usize, bytes: &[u8]) -> bool {
+        write(object.0 + offset, bytes)
     }
 
     pub fn float(&self, object: Object, offset: usize) -> Option<f32> {

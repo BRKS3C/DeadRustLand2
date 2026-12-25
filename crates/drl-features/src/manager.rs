@@ -363,6 +363,9 @@ impl Mods {
 
         let Some(player) = find(&game, world, active) else {
             if !lasting {
+                // Lo que se hizo sobre él (sus zombis) no se queda suelto.
+                // SAFETY: estamos en el hilo del juego.
+                unsafe { self.revert(index, Some(world)) };
                 return Step::Drop(Some("no está en la partida".into()));
             }
             if active.absent.get_or_insert_with(Instant::now).elapsed() > ABSENT {

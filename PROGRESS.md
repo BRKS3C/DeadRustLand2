@@ -1,7 +1,7 @@
 # Progreso
 
 **Última actualización:** 2026-12-25
-**Fase actual:** 3. Mods básicos e interfaz. El armazón de mods, godmode y el teletransporte están hechos; falta invocar zombis y probar sobre otros jugadores como host.
+**Fase actual:** 3. Mods básicos e interfaz. El armazón de mods, godmode, el teletransporte e invocar zombis están hechos; falta probarlos sobre otros jugadores como host.
 **Bloqueo:** ninguno.
 
 ## Hecho
@@ -14,7 +14,7 @@
 - Workspace con `drl-protocol`, `drl-agent` (log y menú) y `drl-launcher` (abre el juego e inyecta). Compila en release sin avisos, también con `clippy`.
 - **Comprobado en el juego (2026-12-25):** el launcher inyecta la DLL, el juego sigue respondiendo y el log dice "overlay DirectX 12 listo". Confirmado por el usuario: el menú se ve, se abre con `'`, el ratón funciona en él y la cámara no se mueve. El menú sigue al cargar otra zona, otra partida, cambiar de matazombis y en el menú principal. "Quitar el mod" funciona y la DLL sale del proceso. Se puede volver a cargar después de quitarlo (según el log).
 - Grafo del código en `crates/graphify-out/`.
-- Primera subida a GitHub (repositorio público `DeadRustLand2`, rama `main`).
+- Subida a GitHub (repositorio `DeadRustLand2`, rama `main`; **privado** desde el 2026-12-25 a petición del usuario).
 - El menú guarda la posición de sus ventanas en `%LOCALAPPDATA%\DeadRustLand2\menu.ini`.
 - `drl-ui`: pantalla de prueba en Slint (botón, interruptor con animación continua, campo de texto) dibujada por software en su propio hilo, en una ventana aparte del menú, "Panel en Slint".
 - `drl-remote`: maneja el juego desde la terminal (capturas, teclas, ratón, cargar y quitar el mod) para probar sin el usuario delante. El mod acepta órdenes por un archivo de control.
@@ -54,8 +54,13 @@
   - Godmode con "daño a cero": la vida no baja con varios zombis y fuego encima. Al apagarlo vuelve a bajar. Se vuelve a aplicar al cargar otra vez la partida y al reaparecer. Al quitar el mod con él puesto, el daño vuelve a x1.
   - `bCanBeDamaged` también aguanta más de 30 s con un zombi encima.
 - **Comprobado (2026-12-25), invitado en salas de otros:** "ir junto a él" no funciona (el host me devuelve y el mod lo detecta y se apaga). "Traer" y godmode sobre otro solo se ven en mi pantalla.
-- El mod de invocar zombis está escrito pero **fuera del registro**: la última prueba cerró el juego (ver "Zombis" en `MEMORY.md`).
+- **Invocar zombis funciona.** Se piden al sistema de apariciones del juego, con dos métodos (ver "Zombis" en `MEMORY.md`). `drl-remote enemies` ya no cuenta los zombis destruidos.
+- **Comprobado en el juego (2026-12-25), host:** en solitario y en mi sala pública sin nadie más:
+  - Los dos métodos crean zombis generados en unos 250 ms; atacan (agarran, con godmode la vida no baja).
+  - 1, 2, 3 y 4 a la vez; un tipo sin cargar de `Expansion02` (`Whipper_Generic`).
+  - `off` y quitar el mod los borran al momento, también a 0,1 s de pedirlos. 30 borrados seguidos sin cierres.
 - **Sin comprobar:**
+  - Invocar zombis sobre otro jugador (`spawn@ID`), y lo que ve un invitado de los zombis invocados.
   - Las casillas, listas y estado nuevos del menú del mod (no se ha abierto desde el cambio).
   - El rechazo "sobre otro jugador solo puede el host" como invitado (se añadió después de la prueba).
   - Godmode sobre mí siendo invitado, godmode y teletransporte sobre otro siendo host.
@@ -63,10 +68,9 @@
 
 ## Siguiente
 
-1. `prompts/03-fase3/1a-invocar-zombis.md`.
+1. `prompts/03-fase3/2-mods-combate.md` y siguientes.
 2. `prompts/03-fase3/1b-pruebas-con-otros.md`, cuando haya alguien en mi sala.
-3. `prompts/03-fase3/2-mods-combate.md` y siguientes.
-4. Cuando se quiera, `prompts/02-di2save/`.
+3. Cuando se quiera, `prompts/02-di2save/`.
 
 ## Estado de los mods
 
@@ -77,4 +81,4 @@ Valores: ✅ funciona, ❌ no funciona, ❓ sin probar.
 | Godmode | ✅ | ❓ | ❓ | sobre mí ❓, sobre otro ❌ |
 | Traer junto a mí | no aplica | ❓ | ❓ | ❌ |
 | Ir junto a él | no aplica | ❓ | ❓ | ❌ |
-| Invocar zombis (desactivado; solo host) | ❌ | ❓ | ❓ | ❌ |
+| Invocar zombis (solo host) | ✅ | ❓ | ❓ | ❌ |

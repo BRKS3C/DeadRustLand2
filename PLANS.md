@@ -118,7 +118,7 @@ La fase 7 hace siempre copia de seguridad antes de escribir.
 
 Con `prompts/02-di2save/`: leer su manual (comandos y opciones), descargarlo fuera del repo, mirar qué trae y cómo está organizado, y replicar sus funciones (mejoras de armas, etc.) en nuestra tool.
 
-Se replican las **funciones**, no sus archivos: es de código cerrado y sin licencia, y este repo es público. Los datos se sacan del juego; sus listas solo sirven para comprobar que no nos falta nada.
+Se replican las **funciones**, no sus archivos: es de código cerrado y sin licencia. Los datos se sacan del juego; sus listas solo sirven para comprobar que no nos falta nada.
 
 ## Catálogo de mods
 
@@ -130,7 +130,7 @@ Los trolleos son reversibles por defecto y no tocan la partida guardada.
 
 ## GitHub
 
-Todo cambio se sube a GitHub en cuanto está hecho (commit y push), al repositorio público. No se sube nada de la lista "Repositorio público" de `CLAUDE.md`, ni los `.exe`/`.dll` (irán en las releases, fase 8).
+Todo cambio se sube a GitHub en cuanto está hecho (commit y push), al repositorio (privado desde el 2026-12-25). No se sube nada de la lista "Repositorio" de `CLAUDE.md`, ni los `.exe`/`.dll` (irán en las releases, fase 8).
 
 ## Riesgos
 

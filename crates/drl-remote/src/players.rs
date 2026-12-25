@@ -205,6 +205,9 @@ impl Watch<'_> {
     }
 
     fn alive_at(&self, zombie: Object) -> Option<[f32; 3]> {
+        if self.game.destroyed(zombie) {
+            return None;
+        }
         let (health, _) = self.game.health(zombie)?;
         let at = self.game.position(zombie)?;
         (health > 0.0 && at != [0.0; 3]).then_some(at)

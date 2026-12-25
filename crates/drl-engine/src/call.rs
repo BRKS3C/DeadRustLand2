@@ -63,7 +63,8 @@ pub enum Value<'a> {
     Vector([f32; 3]),
     /// Un `FString`, que solo vale mientras dura la llamada.
     Str(&'a str),
-    /// Una estructura o una referencia blanda, tal como la devolvió el juego.
+    /// Una estructura, una referencia blanda, una interfaz o un delegado, con
+    /// sus bytes tal como los usa el juego.
     Raw(&'a [u8]),
 }
 
@@ -78,7 +79,10 @@ impl Value<'_> {
             Self::Object(_) => matches!(kind, "ObjectProperty" | "ClassProperty"),
             Self::Vector(_) => kind == "StructProperty",
             Self::Str(_) => kind == "StrProperty",
-            Self::Raw(_) => matches!(kind, "StructProperty" | "SoftClassProperty"),
+            Self::Raw(_) => matches!(
+                kind,
+                "StructProperty" | "SoftClassProperty" | "InterfaceProperty" | "DelegateProperty"
+            ),
         }
     }
 

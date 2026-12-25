@@ -24,7 +24,7 @@ Pasos para las tareas que se repiten. Las que dependen de código aún no escrit
 ## Llamar una función del juego
 
 1. Fuera del hilo del juego, `Resolver`: `class`, `function`, `offset`, `bit`, `default_object` (para las funciones estáticas). Las clases y estructuras van como `Paquete.Nombre` (`Engine.Actor`).
-2. En el hilo del juego, `game.call(objeto, &función, &[("Parámetro", Value::...)])`; devuelve un `Reply` con `bool`, `float`, `vector`, `object` y `raw` (para dárselo a otra función). Los parámetros que no se den van a cero.
+2. En el hilo del juego, `game.call(objeto, &función, &[("Parámetro", Value::...)])`; devuelve un `Reply` con `bool`, `float`, `vector`, `object` y `raw` (para dárselo a otra función). Los parámetros que no se den van a cero. Las interfaces y los delegados se dan con `Value::Raw` (`game.delegate` arma uno).
 
 ## Si el juego se cierra solo
 
@@ -161,4 +161,4 @@ Un caso cuenta como ✅ solo si el efecto se ve en la pantalla del jugador afect
 2. `git status`: sin partidas, volcados, logs, binarios, rutas locales, nombres de usuario ni correos.
 3. `git commit` y `git push`.
 
-El repositorio es público y la rama es `main`. El autor de los commits sale de la configuración **local** (correo `noreply` de GitHub): en un clon nuevo hay que volver a ponerlo antes del primer commit.
+El repositorio es privado (desde el 2026-12-25) y la rama es `main`. El autor de los commits sale de la configuración **local** (correo `noreply` de GitHub): en un clon nuevo hay que volver a ponerlo antes del primer commit.

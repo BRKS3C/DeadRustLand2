@@ -8,8 +8,6 @@ mod game;
 mod godmode;
 mod manager;
 mod teleport;
-// Fuera del registro hasta que deje de cerrar el juego (2026-12-25).
-#[allow(dead_code)]
 mod zombies;
 
 pub use feature::{Applied, Check, Ctx, Feature, Method, Pick, Reach, Subject};
@@ -22,5 +20,6 @@ fn registry(resolver: &Resolver) -> Vec<Feature> {
         godmode::feature(resolver),
         teleport::bring(resolver),
         teleport::goto(resolver),
+        zombies::feature(resolver),
     ]
 }

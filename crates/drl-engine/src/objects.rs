@@ -10,6 +10,8 @@ use crate::names::Name;
 
 const PER_CHUNK: usize = 0x1_0000;
 const ITEM_BYTES: usize = 24;
+/// Marca de un objeto ya destruido que la limpieza de memoria aún no ha quitado.
+const PENDING_KILL: u32 = 1 << 29;
 
 /// Dirección de un `UObject` del juego.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -90,6 +92,29 @@ impl ObjectArray {
         let chunks = memory::pointer(self.address)?;
         let chunk = memory::pointer(chunks + index / PER_CHUNK * 8)?;
         memory::pointer(chunk + index % PER_CHUNK * ITEM_BYTES).map(Object)
+    }
+
+    /// El número de serie de esa posición, con el que las referencias débiles
+    /// distinguen a un objeto del que ocupó antes su sitio. Vale cero si nadie
+    /// ha hecho ninguna todavía.
+    pub fn serial(&self, index: u32) -> Option<i32> {
+        let index = index as usize;
+        let chunks = memory::pointer(self.address)?;
+        let chunk = memory::pointer(chunks + index / PER_CHUNK * 8)?;
+        // Detrás del puntero: las marcas y la raíz de su grupo.
+        memory::read(chunk + index % PER_CHUNK * ITEM_BYTES + 16).map(i32::from_le_bytes)
+    }
+
+    /// Si el objeto de esa posición ya está destruido. Sigue en la tabla, con
+    /// sus datos, hasta la siguiente limpieza de memoria (cerca de un minuto).
+    pub fn destroyed(&self, index: u32) -> bool {
+        let index = index as usize;
+        let item = memory::pointer(self.address)
+            .and_then(|chunks| memory::pointer(chunks + index / PER_CHUNK * 8))
+            .map(|chunk| chunk + index % PER_CHUNK * ITEM_BYTES);
+        // Las marcas van detrás del puntero.
+        let flags = item.and_then(|item| memory::read(item + 8).map(u32::from_le_bytes));
+        flags.is_some_and(|flags| flags & PENDING_KILL != 0)
     }
 
     /// Los objetos que hay ahora mismo.
