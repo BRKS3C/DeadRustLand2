@@ -47,7 +47,7 @@
 - En el PC de pruebas se marcó en el registro el instalador de Epic como hecho (ver "Arranque" en `MEMORY.md`).
 - `drl-remote play`, `home` y `quit`: entrar en partida (siempre "Individual"), volver al menú principal y cerrar el juego, solo con teclado y comprobando la pantalla. `play` pulsa la `F` de "Entrar en la partida" en cuanto se puede.
 - **Comprobado en el juego (2026-12-25):** `play` desde el menú en 9-11 s, también con el tipo en "Pública" y el menú en otra opción; `home` desde la partida y desde la pantalla de muerte; `quit` con y sin el mod, sin errores; `start play` de cerrado a dentro en unos 30 s. El menú del mod sigue enseñando nombre y vida.
-- **Sin comprobar:** con varios jugadores (solo puede probarlo el usuario).
+- **Sin comprobar:** con varios jugadores (se probará en salas públicas, ver `SKILLS.md`).
 
 ## Siguiente
 

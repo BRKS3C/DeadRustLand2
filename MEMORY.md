@@ -133,6 +133,7 @@ Versión 0.12.0 (2026-05-13), de Steffen André Langnes. Gratuita pero sin códi
 | `drl-remote` sabe en qué pantalla está leyendo la memoria del juego desde fuera con `drl-engine` (`attach`), sin cargar el mod (2026-12-25) | Sirve desde el primer segundo del arranque, no depende de la resolución ni del idioma y no mezcla las pruebas con la carga del mod |
 
 | La fase 3 hace primero los mods, con el menú actual, y después los bocetos, el menú en Slint y el mando (2026-12-25) | Los mods no dependen de que el usuario elija el modelo y se pueden probar antes |
+| Los mods se prueban siempre en salas públicas con gente; si con un matazombis no aparece nadie, con el otro. Con desconocidos, solo lo que afecte al propio personaje (2026-12-25) | El usuario no siempre tiene amigos conectados (lo pide). Los desconocidos no han aceptado que les toquen la partida |
 
 ## Preguntas abiertas
 

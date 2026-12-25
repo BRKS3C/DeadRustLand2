@@ -18,7 +18,7 @@ Pasos para las tareas que se repiten. Las que dependen de código aún no escrit
 3. Escribe al menos dos métodos, del más limpio al más bruto: función del propio juego → propiedad por reflexión → hook → reescribir en cada tick.
 4. Implementa `verify` y `revert` en cada método.
 5. Regístralo. El menú, el panel y la red lo recogen solos.
-6. Pruébalo (ver "Probar en cooperativo") y anótalo en `PROGRESS.md`.
+6. Pruébalo (ver "Probar en salas públicas") y anótalo en `PROGRESS.md`.
 
 ## Llamar una función del juego
 
@@ -65,7 +65,7 @@ Acciones: `start`, `play`, `home`, `quit`, `screen`, `state`, `win:steam`, `win:
 - Para recibir daño: la partida aparece donde se guardó. En la calle (Hollywood Boulevard) basta con quedarse quieto unos minutos; desde el vestíbulo del hotel Halperin, sal por la puerta iluminada y sigue recto. Al morir, `key:enter` reaparece.
 - Girar: `rel:600,0` es media vuelta.
 - Capturas fuera del repositorio. Son para que tú compruebes en directo que lo probado funciona: no se las mandes al usuario salvo que las pida.
-- No toques nada que cambie ajustes o partida más allá de lo que la prueba pida; usa "Individual" y deja el juego pausado o en el menú.
+- No toques nada que cambie ajustes o partida más allá de lo que la prueba pida, y al acabar deja el juego en el menú. "Individual" vale para comprobar lo que no sea un mod; los mods, en salas públicas (abajo).
 - Compilar: copia también `target\release\drl-remote.exe` a la raíz.
 
 ### La `F` al entrar en partida
@@ -100,6 +100,19 @@ Acciones: `x,y` pulsa en ese píxel y `text:hola` escribe. El BMP va fuera del r
   - Cada línea empieza por `Clase.miembro`: busca con Grep, no los leas enteros.
 - Como referencia externa: Dumper-7, o UE4SS parcheado (ver `MEMORY.md`).
 - Para mirar assets: FModel.
+
+## Probar en salas públicas
+
+Pedido por el usuario (2026-12-25): los mods se prueban **siempre** en salas públicas con gente, porque no siempre tiene amigos conectados.
+
+1. Entra en una sala pública en la que haya alguien: únete a la de otro o abre la tuya como "Pública" y espera. `drl-remote play` hoy solo entra en "Individual": hay que ampliarlo.
+2. Si con un matazombis no aparece gente, prueba con el otro (el usuario tiene dos activos).
+3. Si no aparece nadie con ninguno, prueba en solitario, anótalo como "sin probar en público" y díselo.
+4. Con desconocidos, solo mods sobre tu propio personaje. Lo que actúe sobre otros jugadores o cambie la partida de todos (trolleos, aplicar un mod a otro, hordas, matar zombis, cámara lenta) solo con gente que haya aceptado.
+5. Los nombres de otros jugadores no van a los documentos ni al repositorio.
+6. Al acabar, apaga el mod y sal al menú. Con gente en la sala, no cuentes con que la pausa detenga el juego (sin comprobar).
+
+Sin comprobar: que desde el PC de pruebas se pueda jugar online sin el servicio de Epic instalado (ver "Arranque" en `MEMORY.md`).
 
 ## Probar en cooperativo
 

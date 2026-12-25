@@ -15,4 +15,6 @@ Lee `PLANS.md` ("Cómo se define un mod") y `SKILLS.md` ("Añadir un mod", "Llam
 6. En el menú actual, una casilla por mod sacada del registro (provisional hasta la parte 5).
 7. Godmode. Pistas del volcado, sin comprobar: (1) `SimpleHealthComponent.AddGodModeReason(Name)` y `RemoveGodModeReason(Name)`; (2) `bInvincible`; (3) `SetHealth(MaxHealth)` en cada latido. Como `Name` puede valer el índice de un nombre que ya exista con un número propio.
 
-**Prueba:** en partida, con zombis pegando (ver "Para recibir daño" en `SKILLS.md`): con godmode la vida no baja y al apagarlo vuelve a bajar. Probar también volver a cargar la partida y quitar el mod con godmode puesto.
+**Antes de probar:** amplía `drl-remote` para entrar en una sala pública con gente y para cambiar de matazombis (`SKILLS.md`, "Probar en salas públicas").
+
+**Prueba:** en sala pública, con zombis pegando (ver "Para recibir daño" en `SKILLS.md`): con godmode la vida no baja y al apagarlo vuelve a bajar. Probar también volver a cargar la partida y quitar el mod con godmode puesto.

@@ -16,7 +16,7 @@ Mod de código abierto para **Dead Island 2** (PC), escrito entero en Rust. Se u
 - `MEMORY.md`: datos nuevos sobre el juego o decisiones, con su porqué.
 - `PLANS.md`: solo si cambia el plan.
 - `prompts/`: borra o corrige los prompts que ya no sirvan.
-- Prueba tú en el juego con `drl-remote` (ver `SKILLS.md`); pide al usuario solo lo que no puedas comprobar así, como el mando o el cooperativo. Las capturas son para que las mires tú y compruebes que funciona: no se las mandes al usuario.
+- Prueba tú en el juego con `drl-remote` (ver `SKILLS.md`); pide al usuario solo lo que no puedas comprobar así, como el mando o lo que necesite a un amigo. Las capturas son para que las mires tú y compruebes que funciona: no se las mandes al usuario.
 - Deja `drl-launcher.exe`, `drl_agent.dll` y `drl-remote.exe` actualizados en la raíz del proyecto.
 
 - Sube los cambios a GitHub (commit y push) siempre que haya cambios (ver `SKILLS.md`).
@@ -33,6 +33,7 @@ Borra los prompts que ya no sirvan, dile al usuario que haga `/clear` y dale el 
 
 - **Todo en Rust.** Las herramientas de terceros (UE4SS, Dumper-7, FModel, di2save) sirven solo para investigar; nunca forman parte del mod.
 - **Que funcione es lo primero.** Sin tests ni auditorías de seguridad. Solo tests que ayuden a que algo funcione (formato de partida, protocolo).
+- **Los mods se prueban siempre en salas públicas con gente.** Si con un matazombis no aparece nadie, con el otro. Con desconocidos, nada que actúe sobre ellos o cambie la partida de todos (ver `SKILLS.md`, "Probar en salas públicas").
 - **Sin copias de seguridad.** No hagas backups de la partida ni de nada al trabajar o probar.
 - **Lo que sobra se borra, en el PC y en GitHub.** Cuando algo (código, documento, prompt, recurso) ya no haga falta, se borra del disco y también del repositorio en la misma sesión, con commit y push del borrado.
 - **Escalable.** Añadir un mod = añadir un módulo y registrarlo, sin tocar el overlay, la red ni el acceso al motor.

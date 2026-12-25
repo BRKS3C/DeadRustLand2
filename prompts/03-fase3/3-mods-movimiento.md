@@ -11,3 +11,5 @@ Requiere la parte 1. Lee `SKILLS.md` ("Añadir un mod", "Explorar el juego"). Ca
 - **Noclip:** `Actor.SetActorEnableCollision(false)` más vuelo (`Flying` = 5): `DSCharacterMovementComponent.AddMovementModeRequest(Name, 5, 0)` y `RemoveMovementModeRequest(id)`, o `CharacterMovementComponent.SetMovementMode(5, 0)`; `MaxFlySpeed` para la velocidad. `PlayerController.CheatManager` seguramente esté vacío.
 - Comprobar cómo se sube y se baja volando, con teclado (y dejarlo previsto para mando).
 - Al apagarlo dentro de una pared o fuera del mapa: volver al último suelo (`DSCharacterMovementComponent.GetLastWalkingFeetLocation`).
+
+**Prueba:** en sala pública (`SKILLS.md`, "Probar en salas públicas").
