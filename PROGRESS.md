@@ -1,7 +1,7 @@
 # Progreso
 
 **Última actualización:** 2026-12-25
-**Fase actual:** 3. Mods básicos e interfaz. El armazón de mods, godmode, el teletransporte e invocar zombis están hechos; falta probarlos sobre otros jugadores como host.
+**Fase actual:** 3. Mods básicos e interfaz. Hechos: godmode, teletransporte, invocar zombis, stamina infinita, armas irrompibles, sin recarga y munición infinita. Faltan las pruebas sobre otros jugadores y godmode y teletransporte siendo invitado.
 **Bloqueo:** ninguno.
 
 ## Hecho
@@ -63,17 +63,32 @@
   - Godmode sobre mí **no funciona** con ningún método: con "daño a cero" y `bCanBeDamaged` la vida baja, y "rellenar la vida" no deja fijarla. El mod lo detecta y se apaga solo.
   - "Ir junto a él" tampoco: `ServerRequestGoto` no me mueve, ni con `bNoCheck`. Se quitó ese método.
   - Arreglado un falso "funciona" del teletransporte cuando ya se salía a menos de 3 m del destino.
+- **Mods de combate**, con métodos propios para cuando se es invitado (ver "Combate" en `MEMORY.md`). `drl-remote show:Clase` mira cualquier objeto en vivo y `monitor`/`report` mide la stamina.
+- **Comprobado en el juego (2026-12-25), en solitario:**
+  - Stamina: con los tres métodos, dos patadas no la bajan de 105 (sin mod, 65).
+  - Armas irrompibles: con los tres métodos, el bastón no se gasta al golpear (sin mod sí). Al apagar "irrompible del juego" vuelve a gastarse.
+  - Sin recarga (revólver): con los dos métodos el cargador no se vacía; al apagar, 4 pasa a 3.
+  - Munición infinita: con los dos métodos, disparar y recargar no baja la reserva (sin mod, 27 pasa a 26).
+  - Quitar el mod con los cuatro puestos deja el juego como estaba.
+  - El menú del mod enseña los mods nuevos; la casilla, la lista de método y el estado responden.
+- **Comprobado en el juego (2026-12-25), invitado en una sala rápida, solo sobre mí:**
+  - Stamina: seis patadas sin mod la dejan en 26; con "devolvérsela al host" nunca pasa de gastar una (65) y vuelve al momento. "Modo furia" no sirve como invitado.
+  - Armas irrompibles: "reparar en el host" devuelve el bastón gastado a su máximo. "Irrompible del juego" no sirve como invitado.
+  - Sin recarga: "balas sin coste" no gasta; con "rellenar el cargador" ocho disparos con un cargador de 6 no obligan a recargar (el HUD marca una bala menos).
+  - Munición infinita: con los dos métodos, disparar y recargar deja la reserva igual (sin mod, 30 pasa a 29).
+  - En automático, cada mod va directo al método que sirve como invitado.
 - **Sin comprobar:**
+  - Stamina, durabilidad y munición sobre otro jugador (como host, o como invitado, que aún no tiene método).
+  - Armas irrompibles "sin desgaste" siendo invitado.
   - Invocar zombis sobre otro jugador (`spawn@ID`), y lo que ve un invitado de los zombis invocados.
-  - Las casillas, listas y estado nuevos del menú del mod (no se ha abierto desde el cambio).
   - El rechazo "sobre otro jugador solo puede el host" como invitado (se añadió después de la prueba).
   - Godmode y teletransporte sobre otro siendo host (hace falta que un amigo entre en mi sala).
   - El método "rellenar la vida" y `drl-remote slayer:N`.
 
 ## Siguiente
 
-1. `prompts/03-fase3/2-mods-combate.md` y siguientes.
-2. Godmode y teletransporte siendo invitado: inventar métodos nuevos, los probados no sirven (ver "Como invitado" en `MEMORY.md`).
+1. `prompts/03-fase3/2b-invitado.md`: godmode y teletransporte siendo invitado.
+2. `prompts/03-fase3/3-mods-movimiento.md` y siguientes.
 3. `prompts/03-fase3/1b-pruebas-con-otros.md`, cuando haya alguien en mi sala.
 4. Cuando se quiera, `prompts/02-di2save/`.
 
@@ -87,3 +102,7 @@ Valores: ✅ funciona, ❌ no funciona, ❓ sin probar.
 | Traer junto a mí | no aplica | ❓ | ❓ | ❌ |
 | Ir junto a él | no aplica | ❓ | ❓ | ❌ |
 | Invocar zombis (solo host) | ✅ | ❓ | ❓ | ❌ |
+| Stamina infinita | ✅ | ❓ | ❓ | ✅ sobre mí |
+| Armas irrompibles | ✅ | ❓ | ❓ | ✅ sobre mí |
+| Sin recarga | ✅ | ❓ | ❓ | ✅ sobre mí |
+| Munición infinita | ✅ | ❓ | ❓ | ✅ sobre mí |

@@ -1,8 +1,12 @@
 //! Armas irrompibles, para todas las de cuerpo a cuerpo que lleva el jugador.
 //!
-//! 1. La del propio juego: `AddInfiniteDurabilityReason`.
-//! 2. Pedir al host que la repare: `ServerSetCurrentDurabilityToMax`.
+//! 1. La del propio juego: `AddInfiniteDurabilityReason`. Solo siendo host: como
+//!    invitado el desgaste lo calcula el host.
+//! 2. Pedir al host que la repare: `ServerSetCurrentDurabilityToMax`. Es la de
+//!    invitado.
 //! 3. Poner a cero lo que se gasta por golpe en esa arma.
+//!
+//! Probado el 2026-12-25: los tres como host y el 2 como invitado.
 
 use std::time::Duration;
 
@@ -93,6 +97,9 @@ impl Method for ByReason {
     }
 
     unsafe fn apply(&self, ctx: &Ctx, subject: &Subject) -> Result<Box<dyn Applied>, String> {
+        if ctx.world.game_mode.is_none() {
+            return Err("como invitado el desgaste lo calcula el host".into());
+        }
         let args = [("inString", Value::Str(REASON))];
         // SAFETY: hilo del juego; es una función estática del motor.
         let reply = unsafe { ctx.game.call(self.strings, &self.to_name, &args) };

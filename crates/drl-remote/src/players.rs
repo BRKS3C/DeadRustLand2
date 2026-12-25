@@ -123,17 +123,24 @@ impl Monitor {
         let thread = thread::spawn(move || {
             watch(|watch| {
                 let pawn = || watch.game.world()?.me()?.pawn;
-                let (mut low, mut high) = (f32::MAX, f32::MIN);
-                let mut samples = 0;
+                let (mut low, mut host_low) = (f32::MAX, f32::MAX);
+                let (mut short, mut samples) = (0, 0);
                 let _ = ready.send(());
                 while !stopped.load(Ordering::Relaxed) {
-                    if let Some((stamina, _)) = pawn().and_then(|pawn| watch.stamina(pawn)) {
-                        (low, high) = (low.min(stamina), high.max(stamina));
+                    if let Some(pawn) = pawn()
+                        && let Some((stamina, max)) = watch.stamina(pawn)
+                    {
+                        low = low.min(stamina);
+                        host_low = host_low.min(watch.server_stamina(pawn).unwrap_or(max));
+                        short += usize::from(stamina < max - 1.0);
                         samples += 1;
                     }
                     thread::sleep(SAMPLE);
                 }
-                println!("stamina entre {low:.0} y {high:.0} ({samples} medidas)");
+                println!(
+                    "stamina mínima {low:.0} (host {host_low:.0}), \
+                     sin llenar en {short} de {samples} medidas"
+                );
                 Ok(())
             })
         });

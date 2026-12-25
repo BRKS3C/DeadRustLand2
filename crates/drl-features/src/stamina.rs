@@ -1,9 +1,12 @@
 //! Stamina infinita.
 //!
 //! 1. La del modo furia: el juego no la gasta con `bInfiniteStaminaExpressionValue`.
-//! 2. Rellenarla en cada latido.
-//! 3. Devolvérsela al host, restando en negativo con `ServerDecrementStamina`
-//!    (siendo invitado, el host lleva su propia cuenta).
+//!    Solo sirve siendo host: como invitado el host la descuenta igual.
+//! 2. Devolvérsela al host, restando en negativo con `ServerDecrementStamina`.
+//!    Siendo invitado es la buena: la cuenta del host no llega a vaciarse.
+//! 3. Rellenarla en cada latido. Aquí no baja, pero la cuenta del host sí.
+//!
+//! Probado el 2026-12-25 como host y como invitado.
 
 use std::time::Duration;
 
@@ -29,8 +32,8 @@ pub fn feature(resolver: &Resolver) -> Feature {
         choices: [].into(),
         methods: vec![
             feature::method("modo furia", Fury::new(resolver)),
-            feature::method("rellenarla", Refill::new(resolver)),
             feature::method("devolvérsela al host", GiveBack::new(resolver)),
+            feature::method("rellenarla", Refill::new(resolver)),
         ],
     }
 }
@@ -98,6 +101,9 @@ impl Method for Fury {
     }
 
     unsafe fn apply(&self, ctx: &Ctx, subject: &Subject) -> Result<Box<dyn Applied>, String> {
+        if ctx.world.game_mode.is_none() {
+            return Err("como invitado el host la descuenta igual".into());
+        }
         let component = self.parts.of(ctx, subject)?;
         let before = ctx.game.bit(component.object, self.flag);
         let mut applied = Furious {

@@ -12,4 +12,6 @@ El armazón de mods ya existe (`crates/drl-features`). Lee `SKILLS.md` ("Añadir
 - Comprobar cómo se sube y se baja volando, con teclado (y dejarlo previsto para mando).
 - Al apagarlo dentro de una pared o fuera del mapa: volver al último suelo (`DSCharacterMovementComponent.GetLastWalkingFeetLocation`).
 
-**Prueba:** en sala pública (`SKILLS.md`, "Probar en salas públicas").
+**Tienen que funcionar siendo invitado** (`CLAUDE.md`). Lo local puede no bastar: el host corrige la posición. Busca las llamadas `Server*` que acepte sobre mi personaje (ver "Combate" y "Como invitado" en `MEMORY.md`).
+
+**Prueba:** en sala pública (`SKILLS.md`, "Probar en salas públicas"), como host y como invitado.

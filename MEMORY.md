@@ -109,8 +109,19 @@ Comprobado el 2026-12-25 siendo host.
 Comprobado el 2026-12-25 en la sala de un amigo.
 
 - El daño lo decide el host: nada de lo que se cambie aquí lo frena. Al cambiar de zona el host, mi personaje se queda sin entrar hasta pulsar `F`.
+- Las llamadas `Server*` sobre lo mío (mi stamina, mis armas, mi inventario) sí las obedece: son la vía para los mods de invitado.
 - `DIPlayerCharacter.ServerRequestGoto(posición, rotación, bNoCheck)` no hace nada llamada desde un invitado.
 - Llamadas al host que quedan por probar, con un amigo: `DIPlayerCharacter.ServerKill(actor)` (matar zombis siendo invitado) y `ServerRequestKnockback(objetivo, ...)` (lanzar por los aires). No se ha visto ninguna para curarse, ser invulnerable o hacer que los zombis me ignoren.
+
+### Combate
+
+Todo del 2026-12-25 (rogue de pruebas, nivel 29-30).
+
+- **Stamina** (`DICharacter.StaminaComponent`, un `PlayerStaminaComponent`): saltar, esquivar y esprintar cuestan 0; la patada (`V`) cuesta 40. El modo furia la hace infinita con `bInfiniteStaminaExpressionValue` (expresión `InFuryMode`), pero como invitado el host la descuenta igual. `ServerDecrementStamina` acepta cantidades negativas: es como se le devuelve. `ServerStamina` es la cuenta del host.
+- **Durabilidad:** `CurrentDurability` la calcula el host; `AddInfiniteDurabilityReason` y `DurabilityLossPerHit` (copia propia de cada arma, en `MeleeArchetypeData`) solo cambian lo local. `ServerSetCurrentDurabilityToMax` funciona como invitado.
+- **Armas de fuego:** los cargadores de verdad están en `RangedWeaponModulesComponent.AmmoConfigsWithSupportedFireModes` (`Inline...` es la plantilla). `bInfiniteClip` **no hace nada**; `bInfiniteAmmoInReserve` sí, también como invitado. Poner a 0 `StandardShotHandler.AmmoConsumedPerShot` evita el gasto, también como invitado. `ServerRequestAmmoSetToValue` y `InventoryComponent.ServerAddItemByArchetype` funcionan como invitado. La cuenta de balas no está reflejada: `GetAmmoInfo`.
+- **Inventario:** `DICharacter.InventoryActor` → `InventoryComponent` → `Categories` → `Slots.Slots` → `Item`. Se recorre leyendo memoria (`gear.rs`).
+- Como invitado se ven las armas de los otros jugadores, con su durabilidad. Sin probar para ayudar a un amigo: `DIInventoryComponent.ServerRepairItems` (mío) con sus armas; puede cobrar dinero.
 
 ### Zombis
 

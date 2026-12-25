@@ -49,6 +49,8 @@ drl-remote players               # ID, vida, daño que recibe y posición de cad
 drl-remote enemies               # enemigos vivos más cercanos
 drl-remote approach              # ir hasta el zombi más cercano (se atasca con paredes)
 drl-remote names:Walker          # nombres del motor que lo contienen
+drl-remote show:PaperDollSlot    # valores de ahora de cada objeto de esa clase (o hija)
+drl-remote monitor key:v wait:800 report   # stamina mínima (y la del host) mientras tanto
 drl-remote home                  # volver al menú principal
 drl-remote quit                  # cerrar el juego (pasa por el menú y quita el mod)
 drl-remote state
@@ -73,6 +75,8 @@ Acciones: `start`, `play`, `home`, `quit`, `screen`, `state`, `win:steam`, `win:
 - La partida sigue mientras el menú del mod está abierto, y los zombis atacan. Antes de dejarla o de repetir pruebas largas, pausa con `key:esc`.
 - Para recibir daño: con un arma de fuego, tres disparos (`click:960,540`) atraen a los de alrededor; o `approach`. La partida aparece donde se guardó. En la calle (Hollywood Boulevard) basta con quedarse quieto unos minutos; desde el vestíbulo del hotel Halperin, sal por la puerta iluminada y sigue recto. Al morir, `key:enter` reaparece.
 - Girar: `rel:600,0` es media vuelta.
+- Combate: `1` arma de fuego, `2` cuerpo a cuerpo, `r` recargar, `v` patada (gasta 40 de stamina). El cargador y la reserva se ven en `shot:f.png@1650,920,270,160`. La durabilidad, en `show:MeleeWeaponItemActor` (las mías son las del inventario `BPC_Player_Inventory_C` propio).
+- En las zonas seguras no hay armas ni patadas. Como invitado los zombis matan rápido (godmode no sirve): `hold:f,5000` acepta la muerte y `key:enter` reaparece. Los avisos del juego (tutoriales, fin de historia) se cierran con `key:esc` o `key:enter`.
 - Capturas fuera del repositorio. Son para que tú compruebes en directo que lo probado funciona: no se las mandes al usuario salvo que las pida.
 - No toques nada que cambie ajustes o partida más allá de lo que la prueba pida, y al acabar deja el juego en el menú. "Individual" vale para comprobar lo que no sea un mod; los mods, en salas públicas (abajo).
 - Compilar: copia también `target\release\drl-remote.exe` a la raíz.
