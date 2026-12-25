@@ -3,12 +3,14 @@
 //! Los globales del motor se localizan por la forma de sus datos, sin
 //! direcciones fijas, y toda lectura valida el puntero.
 
+mod call;
 mod image;
 mod memory;
 mod names;
 mod objects;
 mod reflection;
 
+pub use call::{Caller, Function, ProcessEventFn};
 pub use memory::{pointer, read, read_into};
 pub use names::{Name, NamePool};
 pub use objects::{Header, Object, ObjectArray};

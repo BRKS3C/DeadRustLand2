@@ -1,9 +1,12 @@
-//! Maneja el juego desde la terminal, para probar el mod sin estar delante.
+//! Maneja el juego (y los avisos de Steam) desde la terminal, para probar el mod
+//! sin estar delante.
 //! Es una herramienta de desarrollo: no forma parte del mod.
 //!
 //! `drl-remote acción [acción...]`, en orden y parando en la primera que falle:
 //!
-//! - `state`: qué hay abierto ahora mismo.
+//! - `state`: qué hay abierto ahora mismo, incluidos los avisos que esperan.
+//! - `win:steam` / `win:game`: a qué ventana van las capturas y la entrada de
+//!   las acciones siguientes (al empezar, la del juego).
 //! - `load` / `unload`: cargar o quitar el mod.
 //! - `cmd:NOMBRE`: dar una orden al mod cargado (por ejemplo, `cmd:inspect`).
 //! - `key:NOMBRE`: `menu`, `esc`, `enter`, `tab`, `space`, `up`, `down`,
@@ -15,8 +18,8 @@
 //! - `shot:archivo.png`: captura a mitad de tamaño.
 //!   `shot:archivo.png@x,y,ancho,alto`: un recorte a tamaño real.
 //!
-//! Las posiciones son píxeles reales de la ventana del juego. La entrada y las
-//! capturas solo se hacen con el juego delante.
+//! Las posiciones son píxeles reales de la ventana elegida. La entrada y las
+//! capturas solo se hacen con ella delante.
 
 mod game;
 mod input;
@@ -26,12 +29,13 @@ use std::process::ExitCode;
 use std::thread;
 use std::time::Duration;
 
-use game::Game;
+use game::{Target, Window};
 
 fn main() -> ExitCode {
     game::use_real_pixels();
+    let mut target = Target::Game;
     for action in std::env::args().skip(1) {
-        if let Err(message) = run(&action) {
+        if let Err(message) = run(&action, &mut target) {
             eprintln!("{action}: {message}");
             return ExitCode::FAILURE;
         }
@@ -39,10 +43,17 @@ fn main() -> ExitCode {
     ExitCode::SUCCESS
 }
 
-fn run(action: &str) -> Result<(), String> {
+fn run(action: &str, target: &mut Target) -> Result<(), String> {
     let (name, argument) = action.split_once(':').unwrap_or((action, ""));
     match name {
         "state" => game::print_state(),
+        "win" => {
+            *target = match argument {
+                "game" => Target::Game,
+                "steam" => Target::Steam,
+                _ => return Err("se esperaba win:game o win:steam".into()),
+            };
+        }
         "load" => game::load()?,
         "unload" => game::unload()?,
         "cmd" => game::send(argument)?,
@@ -50,38 +61,38 @@ fn run(action: &str) -> Result<(), String> {
             let millis = argument.parse().map_err(|_| "se esperaba wait:ms")?;
             thread::sleep(Duration::from_millis(millis));
         }
-        "key" => input::key(&Game::in_front()?, argument)?,
+        "key" => input::key(&Window::in_front(*target)?, argument)?,
         "text" => {
-            Game::in_front()?;
+            Window::in_front(*target)?;
             input::text(argument)?;
         }
         "move" => {
             let [x, y] = numbers(argument)?;
-            input::move_to(&Game::in_front()?, x, y)?;
+            input::move_to(&Window::in_front(*target)?, x, y)?;
         }
         "rel" => {
             let [dx, dy] = numbers(argument)?;
-            Game::in_front()?;
+            Window::in_front(*target)?;
             input::move_by(dx, dy)?;
         }
         "click" => {
             let [x, y] = numbers(argument)?;
-            input::click(&Game::in_front()?, x, y)?;
+            input::click(&Window::in_front(*target)?, x, y)?;
         }
         "drag" => {
             let [x1, y1, x2, y2] = numbers(argument)?;
-            input::drag(&Game::in_front()?, (x1, y1), (x2, y2))?;
+            input::drag(&Window::in_front(*target)?, (x1, y1), (x2, y2))?;
         }
         "wheel" => {
             let [x, y, notches] = numbers(argument)?;
-            input::wheel(&Game::in_front()?, x, y, notches)?;
+            input::wheel(&Window::in_front(*target)?, x, y, notches)?;
         }
         "shot" => {
             let (path, region) = match argument.split_once('@') {
                 Some((path, region)) => (path, Some(numbers(region)?)),
                 None => (argument, None),
             };
-            screen::shot(&Game::in_front()?, path, region)?;
+            screen::shot(&Window::in_front(*target)?, path, region)?;
         }
         _ => return Err("acción desconocida".into()),
     }

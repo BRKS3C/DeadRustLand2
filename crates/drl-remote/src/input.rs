@@ -13,9 +13,9 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 };
 use windows::Win32::UI::WindowsAndMessaging::{GetWindowThreadProcessId, SetCursorPos};
 
-use crate::game::Game;
+use crate::game::Window;
 
-/// Margen para que el juego atienda cada paso.
+/// Margen para que la ventana atienda cada paso.
 const STEP: Duration = Duration::from_millis(80);
 
 fn send(input: INPUT) -> Result<(), String> {
@@ -63,9 +63,9 @@ pub fn tap_alt() {
     let _ = send(keyboard(VK_MENU, 0, KEYEVENTF_KEYUP));
 }
 
-pub fn key(game: &Game, name: &str) -> Result<(), String> {
-    // SAFETY: solo consulta la distribución de teclado del juego.
-    let layout = unsafe { GetKeyboardLayout(GetWindowThreadProcessId(game.window, None)) };
+pub fn key(window: &Window, name: &str) -> Result<(), String> {
+    // SAFETY: solo consulta la distribución de teclado de la ventana.
+    let layout = unsafe { GetKeyboardLayout(GetWindowThreadProcessId(window.handle, None)) };
     // La tecla que escribe el carácter, buscada igual que lo hace el mod.
     let writing = |wanted: char| {
         (1..=255u16).map(VIRTUAL_KEY).find(|key| {
@@ -122,9 +122,13 @@ pub fn text(text: &str) -> Result<(), String> {
     Ok(())
 }
 
-pub fn move_to(game: &Game, x: i32, y: i32) -> Result<(), String> {
-    let area = game.area()?;
-    // SAFETY: mueve el puntero; el juego está delante.
+pub fn move_to(window: &Window, x: i32, y: i32) -> Result<(), String> {
+    let area = window.area()?;
+    // Fuera de ella se pulsaría en otro programa.
+    if !(0..area.right - area.left).contains(&x) || !(0..area.bottom - area.top).contains(&y) {
+        return Err(format!("{x},{y} queda fuera de la ventana"));
+    }
+    // SAFETY: mueve el puntero; la ventana está delante.
     unsafe { SetCursorPos(area.left + x, area.top + y) }.map_err(|e| e.to_string())?;
     // Un movimiento nulo para que la ventana reciba el aviso.
     send(mouse(0, 0, 0, MOUSEEVENTF_MOVE))?;
@@ -144,25 +148,25 @@ fn button(flags: MOUSE_EVENT_FLAGS) -> Result<(), String> {
     Ok(())
 }
 
-pub fn click(game: &Game, x: i32, y: i32) -> Result<(), String> {
-    move_to(game, x, y)?;
+pub fn click(window: &Window, x: i32, y: i32) -> Result<(), String> {
+    move_to(window, x, y)?;
     button(MOUSEEVENTF_LEFTDOWN)?;
     button(MOUSEEVENTF_LEFTUP)
 }
 
-pub fn drag(game: &Game, from: (i32, i32), to: (i32, i32)) -> Result<(), String> {
+pub fn drag(window: &Window, from: (i32, i32), to: (i32, i32)) -> Result<(), String> {
     const STEPS: i32 = 8;
-    move_to(game, from.0, from.1)?;
+    move_to(window, from.0, from.1)?;
     button(MOUSEEVENTF_LEFTDOWN)?;
     for step in 1..=STEPS {
         let at = |a: i32, b: i32| a + (b - a) * step / STEPS;
-        move_to(game, at(from.0, to.0), at(from.1, to.1))?;
+        move_to(window, at(from.0, to.0), at(from.1, to.1))?;
     }
     button(MOUSEEVENTF_LEFTUP)
 }
 
-pub fn wheel(game: &Game, x: i32, y: i32, notches: i32) -> Result<(), String> {
-    move_to(game, x, y)?;
+pub fn wheel(window: &Window, x: i32, y: i32, notches: i32) -> Result<(), String> {
+    move_to(window, x, y)?;
     send(mouse(0, 0, notches * 120, MOUSEEVENTF_WHEEL))?;
     thread::sleep(STEP);
     Ok(())

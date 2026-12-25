@@ -1,4 +1,4 @@
-//! Capturas de la ventana del juego.
+//! Capturas de la ventana elegida.
 
 use std::ffi::c_void;
 use std::fs::File;
@@ -14,7 +14,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     CURSOR_SHOWING, CURSORINFO, DI_NORMAL, DrawIconEx, GetCursorInfo, GetIconInfo, HICON, ICONINFO,
 };
 
-use crate::game::Game;
+use crate::game::Window;
 
 /// El puntero de Windows, si se está viendo.
 fn cursor() -> Option<CURSORINFO> {
@@ -109,8 +109,8 @@ fn grab(area: RECT) -> Result<Vec<u8>, String> {
 
 /// Guarda la ventana entera a mitad de tamaño, o el recorte `[x, y, ancho, alto]`
 /// a tamaño real.
-pub fn shot(game: &Game, path: &str, region: Option<[i32; 4]>) -> Result<(), String> {
-    let window = game.area()?;
+pub fn shot(target: &Window, path: &str, region: Option<[i32; 4]>) -> Result<(), String> {
+    let window = target.area()?;
     let (area, shrink) = match region {
         Some([x, y, width, height]) => {
             let left = window.left + x.clamp(0, window.right - window.left - 1);

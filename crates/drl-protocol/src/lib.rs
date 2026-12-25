@@ -25,6 +25,8 @@ pub enum Command {
     Inspect,
     /// Volcar las clases y los jugadores a `dumps/`, para investigar.
     Dump,
+    /// Anotar en el log la vida de los jugadores, preguntándosela al juego.
+    Health,
     /// Quitar el mod del juego y dejarlo como estaba.
     Unload,
 }
@@ -36,6 +38,7 @@ impl Command {
             "menu" => Some(Self::ToggleMenu),
             "inspect" => Some(Self::Inspect),
             "dump" => Some(Self::Dump),
+            "health" => Some(Self::Health),
             "unload" => Some(Self::Unload),
             _ => None,
         }

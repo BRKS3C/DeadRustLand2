@@ -37,13 +37,22 @@ Comprobado en el juego el 2026-12-25 (buildid 25629748). Las direcciones no se f
 - Al buscar instancias hay que descartar las plantillas: `Default__*` y `*_GEN_VARIABLE`.
 - Reflexión: es la de un 4.25 estándar. Los offsets se deducen al vuelo contra objetos conocidos (`Vector`, `Transform`, `Add_IntInt`...). Salen: `SuperStruct 0x40`, `Children 0x48`, `ChildProperties 0x50`, `PropertiesSize 0x58`, `UField.Next 0x28`; `FField` con clase `0x8`, siguiente `0x20`, nombre `0x28`; `FProperty` con marcas `0x40`, offset `0x4C` y tamaño `0x78`; marcas de `UFunction` en `0xB0`.
 
+### Llamadas al juego
+
+Comprobado en el juego el 2026-12-25.
+
+- `UObject::ProcessEvent` está en la posición 65 de la tabla virtual (RVA `0x21D0B40`). Se reconoce porque consulta `FUNC_Native` y `FUNC_HasOutParms` en las marcas de la función, y porque `AActor` la redefine en la misma posición llamándola. Las tablas virtuales van pegadas: recorrer una se mete en la siguiente.
+- El hilo del juego es el que creó la ventana de clase `UnrealWindow`. Por `ProcessEvent` pasan miles de llamadas por segundo, también en pausa; en partida, alrededor del 10 % son de otros hilos.
+- Desde `GameEngine` (dura toda la sesión) se llega a los jugadores: `GameViewport` → `World` → `GameState` → `PlayerArray`. Preparar esos datos cuesta unos 150 ms (fuera del hilo del juego); leer la vida y hacer las dos llamadas, unos 60 µs.
+- Windows lee lo que devuelve `DllMain` como `BOOLEAN` (un solo byte). La macro `hudhook!` no devuelve nada, y 1 de cada 16 cargas fallaba cerrando el juego (`drl_agent.dll_unloaded` en el informe de errores).
+
 ### Jugadores y vida
 
 Leído del volcado en una partida individual (2026-12-25).
 
 - Jugadores: `GameStateBase.PlayerArray` → `PlayerState.PawnPrivate` (el personaje; por ejemplo `BP_Rogue_Female_C`, que hereda de `DIPlayerCharacter` y `DICharacter`). Nombre en `PlayerState.PlayerNamePrivate`.
 - Vida: `DICharacter.HealthComponent` → `SimpleHealthComponent`, con `Health`, `MaxHealth` (ambos replicados) y `bInvincible`. Leídos 2808 de 2808. **Sin comprobar** que `Health` baje al recibir daño.
-- Funciones útiles del componente, sin probar: `AddGodModeReason(Name)`, `RemoveGodModeReason(Name)`, `SetHealth`, `SetMaxHealth`, `AuthorityAddHealth`, `IsDead`, `GetHealthFrac`. Y en `DamageableComponent`: `bDead`, `Kill`, `Resurrect`.
+- `IsDead` y `GetHealthFrac` del componente responden al llamarlas (`false` y `1.0` con la vida llena). Útiles y sin probar: `AddGodModeReason(Name)`, `RemoveGodModeReason(Name)`, `SetHealth`, `SetMaxHealth`, `AuthorityAddHealth`; y en `DamageableComponent`: `bDead`, `Kill`, `Resurrect`.
 - Atributos del personaje (vida máxima, regeneración...): en el `PlayerState`, componente `CharacterAttributes` (`PlayerCharacterAttributesComponent`).
 
 De DI2-model-swap, sin comprobar:
@@ -83,6 +92,9 @@ Versión 0.12.0 (2026-05-13), de Steffen André Langnes. Gratuita pero sin códi
 | La memoria del juego se lee con `ReadProcessMemory` sobre el propio proceso (2026-12-25) | Un puntero malo devuelve error en vez de cerrar el juego. Si el coste molesta en algo que corra en cada fotograma, habrá que revisarlo |
 | Lista de objetos generada desde el juego | Sigue las actualizaciones y no depende de los CSV de di2save |
 | Para ayudar a un host, la vía segura es que tenga el mod | En Unreal el host tiene la autoridad |
+| `ProcessEvent` se engancha con el MinHook de `hudhook` y las órdenes se atienden solo en la llamada más exterior del hilo del juego (2026-12-25) | No se ejecuta nada en mitad de la lógica de otra función |
+| Al quitar el mod se desengancha y se espera, fotograma a fotograma, a que no quede ninguna llamada dentro (2026-12-25) | Bloquear el hilo de render podría dejar parado al juego dentro de una llamada |
+| `DllMain` propio, sin la macro `hudhook!` (2026-12-25) | La suya no devuelve valor (ver "Llamadas al juego") |
 | El menú dibuja su puntero solo si Windows no muestra el suyo (`GetCursorInfo`) (2026-12-25) | El usuario veía dos flechas superpuestas. Comprobado en menú principal, partida y pausa |
 | El volcado incluye los valores en vivo de los jugadores (`players.txt`) (2026-12-25) | El nombre de una propiedad no dice si es la que manda; el valor ayuda a comprobarlo |
 | Las pruebas en el juego las hace Claude con `drl-remote` siempre que se pueda (2026-12-25) | El usuario no quiere tener que estar delante del PC |

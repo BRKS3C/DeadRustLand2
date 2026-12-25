@@ -1,5 +1,7 @@
-//! La ventana del juego: encontrarla, ponerla delante y cargar o quitar el mod.
+//! Las ventanas que se manejan (la del juego y las de Steam) y cargar o quitar
+//! el mod.
 
+use std::path::Path;
 use std::process::{self as os_process, Stdio};
 use std::thread;
 use std::time::Duration;
@@ -7,18 +9,29 @@ use std::{env, fs};
 
 use drl_launcher::process;
 use drl_protocol::{AGENT_DLL, Command, GAME_PROCESS};
-use windows::Win32::Foundation::{HWND, POINT, RECT};
+use windows::Win32::Foundation::{HWND, LPARAM, POINT, RECT};
 use windows::Win32::Graphics::Gdi::ClientToScreen;
-use windows::Win32::System::Threading::{AttachThreadInput, GetCurrentThreadId};
+use windows::Win32::System::Threading::{
+    AttachThreadInput, GetCurrentThreadId, OpenProcess, PROCESS_NAME_WIN32,
+    PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
+};
 use windows::Win32::UI::HiDpi::{
     DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetProcessDpiAwarenessContext,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    BringWindowToTop, GetClientRect, GetForegroundWindow, GetWindowThreadProcessId, IsIconic,
-    SW_RESTORE, SetForegroundWindow, ShowWindow,
+    BringWindowToTop, EnumWindows, GetClientRect, GetForegroundWindow, GetWindowTextW,
+    GetWindowThreadProcessId, IsIconic, IsWindowVisible, SW_RESTORE, SetForegroundWindow,
+    ShowWindow,
 };
+use windows::core::{BOOL, Owned, PWSTR};
 
 use crate::{input, screen};
+
+/// Los programas de Steam. Sus avisos detienen las pruebas si nadie los acepta,
+/// así que sus ventanas también se pueden manejar.
+const STEAM: [&str; 2] = ["steam.exe", "steamwebhelper.exe"];
+/// Las ventanas más pequeñas que esto de lado no son de ningún aviso.
+const SMALLEST: i32 = 100;
 
 /// Sin esto Windows escala las posiciones en pantallas con zoom.
 pub fn use_real_pixels() {
@@ -31,44 +44,69 @@ fn locked() -> bool {
     process::find("LogonUI.exe").is_some()
 }
 
-#[derive(Clone, Copy)]
-pub struct Game {
-    pub window: HWND,
+/// A quién van las capturas y la entrada.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Target {
+    Game,
+    Steam,
 }
 
-impl Game {
-    fn find() -> Result<Self, String> {
-        let pid = process::find(GAME_PROCESS).ok_or("el juego no está abierto")?;
-        let window = process::main_window(pid).ok_or("el juego aún no tiene ventana")?;
-        Ok(Self { window })
+#[derive(Clone, Copy)]
+pub struct Window {
+    pub handle: HWND,
+}
+
+impl Window {
+    fn find(target: Target) -> Result<Self, String> {
+        match target {
+            Target::Game => {
+                let pid = process::find(GAME_PROCESS).ok_or("el juego no está abierto")?;
+                let handle = process::main_window(pid).ok_or("el juego aún no tiene ventana")?;
+                Ok(Self { handle })
+            }
+            // La que está por encima de las demás de Steam: un aviso recién
+            // abierto.
+            Target::Steam => steam_windows()
+                .first()
+                .copied()
+                .ok_or_else(|| "Steam no tiene ninguna ventana a la vista".into()),
+        }
     }
 
-    /// El juego, ya en primer plano. Falla antes que mandar nada a otro programa.
-    pub fn in_front() -> Result<Self, String> {
+    /// La ventana pedida, ya en primer plano. Falla antes que mandar nada a otro
+    /// programa.
+    pub fn in_front(target: Target) -> Result<Self, String> {
         if locked() {
             return Err("la pantalla está bloqueada".into());
         }
-        let game = Self::find()?;
-        if !game.is_in_front() {
-            game.bring_to_front();
+        let window = Self::find(target)?;
+        if !window.is_in_front() {
+            window.bring_to_front();
             thread::sleep(Duration::from_millis(800));
         }
-        if !game.is_in_front() {
-            return Err("Windows no dejó poner el juego delante".into());
+        if !window.is_in_front() {
+            return Err("Windows no dejó poner la ventana delante".into());
         }
-        Ok(game)
+        Ok(window)
     }
 
     pub fn is_in_front(self) -> bool {
         // SAFETY: solo consulta.
-        unsafe { GetForegroundWindow() == self.window }
+        unsafe { GetForegroundWindow() == self.handle }
+    }
+
+    fn title(self) -> String {
+        let mut text = [0; 200];
+        // SAFETY: escribe como mucho lo que cabe en `text`.
+        let length = unsafe { GetWindowTextW(self.handle, &mut text) };
+        String::from_utf16_lossy(&text[..length.max(0) as usize])
     }
 
     fn bring_to_front(self) {
         // SAFETY: las ventanas pueden desaparecer, y entonces no hacen nada.
         unsafe {
-            if IsIconic(self.window).as_bool() {
-                let _ = ShowWindow(self.window, SW_RESTORE);
+            if IsIconic(self.handle).as_bool() {
+                let _ = ShowWindow(self.handle, SW_RESTORE);
             }
             // Windows solo deja cambiar la ventana activa a quien comparte la
             // entrada con la actual.
@@ -76,8 +114,8 @@ impl Game {
             let own = GetCurrentThreadId();
             let _ = AttachThreadInput(own, front, true);
             input::tap_alt();
-            let _ = SetForegroundWindow(self.window);
-            let _ = BringWindowToTop(self.window);
+            let _ = SetForegroundWindow(self.handle);
+            let _ = BringWindowToTop(self.handle);
             let _ = AttachThreadInput(own, front, false);
         }
     }
@@ -88,9 +126,9 @@ impl Game {
         let mut origin = POINT::default();
         // SAFETY: las dos funciones solo escriben en lo que se les pasa.
         unsafe {
-            GetClientRect(self.window, &mut size).map_err(|e| e.to_string())?;
-            if !ClientToScreen(self.window, &mut origin).as_bool() {
-                return Err("no pude situar la ventana del juego".into());
+            GetClientRect(self.handle, &mut size).map_err(|e| e.to_string())?;
+            if !ClientToScreen(self.handle, &mut origin).as_bool() {
+                return Err("no pude situar la ventana".into());
             }
         }
         Ok(RECT {
@@ -102,6 +140,54 @@ impl Game {
     }
 }
 
+/// Nombre del ejecutable de un proceso.
+fn executable(pid: u32) -> Option<String> {
+    let mut path = [0; 1024];
+    let mut length = path.len() as u32;
+    // SAFETY: el identificador se cierra al salir y `length` dice lo que cabe.
+    unsafe {
+        let process = Owned::new(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?);
+        QueryFullProcessImageNameW(
+            *process,
+            PROCESS_NAME_WIN32,
+            PWSTR(path.as_mut_ptr()),
+            &mut length,
+        )
+        .ok()?;
+    }
+    let path = String::from_utf16_lossy(&path[..length as usize]);
+    Some(Path::new(&path).file_name()?.to_string_lossy().into_owned())
+}
+
+/// Las ventanas de Steam a la vista, de delante hacia atrás.
+fn steam_windows() -> Vec<Window> {
+    unsafe extern "system" fn visit(handle: HWND, found: LPARAM) -> BOOL {
+        // SAFETY: `found` apunta al vector que vive mientras dura `EnumWindows`.
+        let found = unsafe { &mut *(found.0 as *mut Vec<Window>) };
+        let mut pid = 0;
+        // SAFETY: solo consultas.
+        let visible = unsafe {
+            GetWindowThreadProcessId(handle, Some(&mut pid));
+            IsWindowVisible(handle).as_bool()
+        };
+        let window = Window { handle };
+        let large = window.area().is_ok_and(|area| {
+            area.right - area.left >= SMALLEST && area.bottom - area.top >= SMALLEST
+        });
+        let steam = executable(pid)
+            .is_some_and(|name| STEAM.iter().any(|steam| name.eq_ignore_ascii_case(steam)));
+        if visible && large && steam {
+            found.push(window);
+        }
+        true.into()
+    }
+
+    let mut found: Vec<Window> = Vec::new();
+    // SAFETY: el puntero a `found` es válido durante toda la llamada.
+    let _ = unsafe { EnumWindows(Some(visit), LPARAM(&raw mut found as isize)) };
+    found
+}
+
 fn mod_loaded() -> bool {
     process::find(GAME_PROCESS)
         .is_some_and(|pid| process::has_module(pid, AGENT_DLL).unwrap_or(false))
@@ -109,7 +195,21 @@ fn mod_loaded() -> bool {
 
 pub fn print_state() {
     println!("pantalla bloqueada: {}", locked());
-    match Game::find() {
+    // Una ventana de administrador no admite entrada de un programa normal.
+    let admin = process::find("consent.exe").is_some();
+    println!("pidiendo permiso de administrador: {admin}");
+    for window in steam_windows() {
+        let size = window
+            .area()
+            .map_or((0, 0), |a| (a.right - a.left, a.bottom - a.top));
+        println!(
+            "ventana de Steam: {:?}, {}x{}",
+            window.title(),
+            size.0,
+            size.1
+        );
+    }
+    match Window::find(Target::Game) {
         Ok(game) => {
             let size = game
                 .area()

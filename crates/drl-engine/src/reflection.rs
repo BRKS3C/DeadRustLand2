@@ -34,6 +34,7 @@ pub mod function_flags {
     pub const STATIC: u32 = 0x2000;
     pub const NET_MULTICAST: u32 = 0x4000;
     pub const NET_SERVER: u32 = 0x20_0000;
+    pub const HAS_OUT_PARAMS: u32 = 0x40_0000;
     pub const NET_CLIENT: u32 = 0x100_0000;
     pub const BLUEPRINT_CALLABLE: u32 = 0x0400_0000;
 }
@@ -148,6 +149,13 @@ impl<'a> Reflection<'a> {
     /// La propia estructura y todas de las que hereda.
     pub fn chain(&self, structure: Object) -> impl Iterator<Item = Object> {
         std::iter::successors(Some(structure), |&current| self.parent(current)).take(64)
+    }
+
+    /// Si el objeto es de esa clase o de una que hereda de ella.
+    pub fn is_a(&self, object: Object, class: Object) -> bool {
+        object
+            .header()
+            .is_some_and(|header| self.chain(header.class).any(|c| c == class))
     }
 
     /// Cuántos bytes ocupa una instancia.

@@ -1,7 +1,7 @@
 # Progreso
 
 **Última actualización:** 2026-12-25
-**Fase actual:** 2. Hablar con el motor: hechas la parte 1 (nombres y objetos) y la 2 (reflexión y volcador). La fase 1 está terminada.
+**Fase actual:** 2. Hablar con el motor: hechas la parte 1 (nombres y objetos), la 2 (reflexión y volcador) y la 3 (hilo del juego y llamadas). Falta la 4. La fase 1 está terminada.
 **Bloqueo:** ninguno.
 
 ## Hecho
@@ -29,11 +29,19 @@
 - **Comprobado en el juego (2026-12-25):** en partida y en el menú principal todos los objetos tienen nombre legible, y salen el mundo y el `PlayerController` que tocan. El botón del menú funciona, y quitar y volver a cargar el mod también. Cifras en `MEMORY.md`.
 - `drl-engine` recorre la reflexión (clases, propiedades, funciones) y el mod la vuelca a `dumps/` con la orden `dump`.
 - **Comprobado en el juego (2026-12-25):** en el menú principal y en partida el volcado sale entero, lista la clase del personaje con sus propiedades y la vida (2808 de 2808). El botón del menú funciona, y quitar el mod con un volcado en marcha y volver a cargarlo también.
+- `ProcessEvent` localizado y enganchado; las órdenes se ejecutan en el hilo del juego (`game_thread.rs`) y el mod llama funciones (`call.rs`). La orden `health` (y su botón) anota la vida de cada jugador, leída y preguntada al juego.
+- Arreglado un cierre del juego que venía de la fase 1: 1 de cada 16 cargas fallaba y lo tiraba. Ahora la DLL tiene su propio `DllMain`.
+- `drl-remote` ve y maneja las ventanas de Steam (`win:steam`), para aceptar sus avisos sin el usuario. **Sin probar** con un aviso real.
+- **Comprobado en el juego (2026-12-25):**
+  - `GetHealthFrac` e `IsDead` responden `1.0` y `false` con 2808 de 2808, en partida y en pausa. En el menú principal no hay personaje y lo dice.
+  - 80 cargas y descargas seguidas sin fallos (pantalla de título); además 5 en el menú principal, 10 en partida y 1 en pausa.
+  - Quitar el mod desde su botón, con el panel de Slint abierto.
 
 ## Siguiente
 
-1. Fase 2: `prompts/03-fase-2/3-hilo-del-juego.md`.
-2. Cuando se quiera, `prompts/02-di2save/`.
+1. Fase 2: `prompts/03-fase-2/4-jugadores-y-vida.md`.
+2. `prompts/04-pruebas-rapidas/`: arrancar sin intros y moverse por los menús solo (pedido por el usuario el 2026-12-25).
+3. Cuando se quiera, `prompts/02-di2save/`.
 
 ## Estado de los mods
 

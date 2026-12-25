@@ -20,6 +20,18 @@ Pasos para las tareas que se repiten. Las que dependen de código aún no escrit
 5. Regístralo. El menú, el panel y la red lo recogen solos.
 6. Pruébalo (ver "Probar en cooperativo") y anótalo en `PROGRESS.md`.
 
+## Llamar una función del juego
+
+1. En el hilo del motor, búscala una vez: `Reflection::find_function(clase, "Nombre")` y `Reflection::caller()` (ver `players.rs`).
+2. Déjala para el hilo del juego con `game_thread::run`. Allí llega a tu objeto siguiendo punteros desde algo permanente y llama con `Caller::query`.
+3. `query` solo vale para funciones sin entradas. Con parámetros habrá que ampliar `call.rs`.
+
+## Si el juego se cierra solo
+
+1. El Visor de eventos (registro "Aplicación", evento 1000) dice el módulo y el desplazamiento. `drl_agent.dll_unloaded` significa que algo ejecutó código del mod ya descargado.
+2. El volcado queda en `%LOCALAPPDATA%\CrashDumps` y los símbolos en `target\release\drl_agent.pdb` (la misma compilación).
+3. Si es intermitente, repite `drl-remote load wait:400 unload wait:300` en bucle hasta que caiga.
+
 ## Probar en el juego sin el usuario
 
 `drl-remote.exe` (raíz del proyecto, junto a `drl-launcher.exe`) ejecuta las acciones en orden:
@@ -29,11 +41,15 @@ drl-remote state
 drl-remote load wait:1500 key:menu wait:2500 shot:captura.png
 drl-remote unload          # antes de copiar una drl_agent.dll nueva
 drl-remote cmd:inspect     # anota en el log lo que hay en el motor
+drl-remote win:steam shot:aviso.png    # ver un aviso de Steam
 ```
 
-Acciones: `state`, `load`, `unload`, `cmd:orden` (las de `Command::from_name`), `key:menu|esc|enter|tab|f...`, `text:...`, `move:x,y`, `click:x,y`, `drag:x1,y1,x2,y2`, `wheel:x,y,n`, `rel:dx,dy`, `wait:ms`, `shot:f.png` (mitad de tamaño: multiplica por 2 lo que midas) y `shot:f.png@x,y,ancho,alto` (tamaño real).
+Acciones: `state`, `win:steam`, `win:game`, `load`, `unload`, `cmd:orden` (las de `Command::from_name`), `key:menu|esc|enter|tab|f...`, `text:...`, `move:x,y`, `click:x,y`, `drag:x1,y1,x2,y2`, `wheel:x,y,n`, `rel:dx,dy`, `wait:ms`, `shot:f.png` (mitad de tamaño: multiplica por 2 lo que midas) y `shot:f.png@x,y,ancho,alto` (tamaño real).
 
 - Requiere la sesión de Windows desbloqueada. Toma el teclado y el ratón.
+- Si algo no avanza, mira `state`: lista las ventanas de Steam a la vista. Acepta tú sus avisos (el usuario no suele estar): `win:steam`, captura, léelo y pulsa. Antes de pulsar, lee qué pide: nada que cueste dinero sin preguntarle. Un conflicto de partida en Steam Cloud se resuelve sin preguntar (le da igual).
+- Una ventana de administrador (`state` lo dice) no admite entrada de `drl-remote`: solo puede aceptarla el usuario.
+- Si algo bloquea las pruebas y el usuario no está, no esperes: crea lo que haga falta (una acción de `drl-remote`, un script) y apúntalo aquí. Lo que cueste dinero y quitar protecciones del PC se le preguntan; mientras, sigue con otra cosa.
 - Haz una captura antes de pulsar nada y otra después: el juego puede no estar donde lo dejaste.
 - Capturas fuera del repositorio. Son para que tú compruebes en directo que lo probado funciona: no se las mandes al usuario salvo que las pida.
 - No toques nada que cambie ajustes o partida más allá de lo que la prueba pida; usa "Individual" y deja el juego pausado o en el menú.

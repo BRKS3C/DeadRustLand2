@@ -1,20 +1,24 @@
 //! Hilo propio que lee el motor, para no frenar el juego mientras busca. Solo
-//! lee memoria: las llamadas al juego irán en su hilo.
+//! lee memoria: las llamadas al juego se dejan para su hilo (`game_thread`).
 
 use std::collections::HashMap;
+use std::sync::Arc;
 use std::sync::mpsc::{self, Sender};
 use std::thread::{self, JoinHandle};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
-use drl_engine::{Engine, Object};
+use drl_engine::{Engine, Object, Reflection};
 use tracing::{error, info, warn};
 
-use crate::dump;
+use crate::players::Players;
+use crate::{dump, game_thread};
 
 /// Clases de las que se anotan las instancias, para ver dónde está el juego.
 const WATCHED: [&str; 4] = ["World", "PlayerController", "PlayerState", "GameState"];
 /// Cuántos nombres de cada cosa van al log.
 const SAMPLES: usize = 8;
+/// Cuánto se espera para ver qué pasa por el gancho recién puesto.
+const HOOK_CHECK: Duration = Duration::from_millis(500);
 
 /// Trabajo que se le puede pedir al hilo.
 #[derive(Debug, Clone, Copy)]
@@ -23,6 +27,8 @@ pub enum Request {
     Inspect,
     /// Escribir el volcado en `dumps/`.
     Dump,
+    /// Anotar la vida de los jugadores, preguntándosela al juego.
+    Health,
 }
 
 #[derive(Default)]
@@ -34,22 +40,34 @@ pub struct EngineThread {
 impl EngineThread {
     /// Arranca el hilo y anota lo que encuentre.
     pub fn start(&mut self) {
+        self.stop();
         let (requests, received) = mpsc::channel();
         let spawned = thread::Builder::new()
             .name("drl-engine".into())
             .spawn(move || {
                 let mut engine = None;
+                let mut players = None;
                 for request in received {
                     // Si falló (por ejemplo, el juego aún cargaba), se reintenta.
                     engine = engine.or_else(find);
                     let Some(engine) = &engine else {
                         continue;
                     };
+                    if !game_thread::installed()
+                        && let Err(e) = hook(engine)
+                    {
+                        error!("sin hilo del juego: {e}");
+                    }
                     match request {
                         Request::Inspect => report(engine),
                         Request::Dump => {
                             if let Err(e) = dump::run(engine) {
                                 error!("volcado cancelado: {e}");
+                            }
+                        }
+                        Request::Health => {
+                            if let Err(e) = health(engine, &mut players) {
+                                error!("no puedo mirar la vida: {e}");
                             }
                         }
                     }
@@ -99,6 +117,63 @@ fn find() -> Option<Engine> {
             None
         }
     }
+}
+
+/// Engancha el hilo del juego y comprueba que por el gancho pasa lo esperado.
+fn hook(engine: &Engine) -> Result<(), String> {
+    let caller = Reflection::new(engine)?.caller()?;
+    game_thread::install(caller.address)?;
+    info!(
+        "ProcessEvent enganchado: exe+{:#x}, posición {} de la tabla virtual",
+        caller.address.wrapping_sub(engine.base),
+        caller.slot,
+    );
+
+    thread::sleep(HOOK_CHECK);
+    let traffic = game_thread::traffic();
+    info!(
+        "en {} ms: {} llamadas, {} en el hilo del juego",
+        HOOK_CHECK.as_millis(),
+        traffic.calls,
+        traffic.game_calls,
+    );
+    if traffic.game_calls == 0 {
+        warn!("el hilo del juego aún no ha llamado a ProcessEvent");
+        return Ok(());
+    }
+    let function = Object(traffic.last_function);
+    let class = function
+        .header()
+        .and_then(|header| engine.name(header.class));
+    if class.is_some_and(|class| class.ends_with("Function")) {
+        let path = engine.path(function).unwrap_or_else(|| "?".into());
+        info!("última función: {path}");
+        Ok(())
+    } else {
+        game_thread::release();
+        Err("lo enganchado no recibe funciones: no era ProcessEvent".into())
+    }
+}
+
+/// Deja en el hilo del juego la orden de anotar la vida.
+fn health(engine: &Engine, players: &mut Option<Arc<Players>>) -> Result<(), String> {
+    let players = match players {
+        Some(players) => players,
+        None => {
+            let start = Instant::now();
+            let reflection = Reflection::new(engine)?;
+            let prepared = Players::prepare(&reflection, reflection.caller()?)?;
+            info!("jugadores preparados en {} ms", start.elapsed().as_millis());
+            players.insert(Arc::new(prepared))
+        }
+    };
+    let players = Arc::clone(players);
+    game_thread::run(move || {
+        let start = Instant::now();
+        // SAFETY: las órdenes de `game_thread` se ejecutan en el hilo del juego.
+        unsafe { players.log_health() };
+        info!("{} µs en el hilo del juego", start.elapsed().as_micros());
+    })
 }
 
 fn report(engine: &Engine) {

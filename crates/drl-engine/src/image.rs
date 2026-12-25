@@ -1,5 +1,5 @@
-//! El ejecutable del juego tal como está cargado: dónde empieza y qué partes
-//! puede escribir, que es donde viven los globales del motor.
+//! El ejecutable del juego tal como está cargado: dónde empieza, qué partes
+//! puede escribir, que es donde viven los globales del motor, y cuáles son código.
 
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 
@@ -13,6 +13,8 @@ pub struct Image {
     pub base: usize,
     /// Inicio y tamaño de cada sección escribible.
     writable: Vec<(usize, usize)>,
+    /// Inicio y fin de cada sección ejecutable.
+    code: Vec<(usize, usize)>,
 }
 
 impl Image {
@@ -28,15 +30,30 @@ impl Image {
         let sections = pe + 24 + memory::u16_at(&header, 20) as usize;
 
         let mut writable = Vec::new();
+        let mut code = Vec::new();
         for index in 0..count {
             let section = memory::read::<40>(sections + index * 40)?;
             let size = memory::u32_at(&section, 8) as usize;
             let start = base + memory::u32_at(&section, 12) as usize;
-            if memory::u32_at(&section, 36) & 0x8000_0000 != 0 {
+            let characteristics = memory::u32_at(&section, 36);
+            if characteristics & 0x8000_0000 != 0 {
                 writable.push((start, size));
             }
+            if characteristics & 0x2000_0000 != 0 {
+                code.push((start, start + size));
+            }
         }
-        Some(Self { base, writable })
+        Some(Self {
+            base,
+            writable,
+            code,
+        })
+    }
+
+    /// Inicio y fin de la sección de código que contiene `address`.
+    pub fn code_section(&self, address: usize) -> Option<(usize, usize)> {
+        let holds = |&&(start, end): &&(usize, usize)| (start..end).contains(&address);
+        self.code.iter().find(holds).copied()
     }
 
     /// Recorre las partes escribibles de 8 en 8 bytes hasta que `accept`

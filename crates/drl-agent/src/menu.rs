@@ -18,6 +18,7 @@ use hudhook::{BeforeWndProc, ImguiRenderLoop, MessageFilter, RenderContext};
 use tracing::{info, warn};
 
 use crate::engine_thread::{EngineThread, Request};
+use crate::game_thread;
 use crate::slint_panel::SlintPanel;
 use crate::stats::{Stats, View};
 
@@ -61,6 +62,7 @@ impl Menu {
             Command::ToggleMenu => self.visible = !self.visible,
             Command::Inspect => self.engine.send(Request::Inspect),
             Command::Dump => self.engine.send(Request::Dump),
+            Command::Health => self.engine.send(Request::Health),
             Command::Unload => {
                 self.visible = false;
                 // Se quita antes del próximo fotograma, con el contexto de imgui
@@ -164,10 +166,14 @@ impl ImguiRenderLoop for Menu {
             save_layout(ctx);
         }
         if self.unload_requested {
-            // Ningún hilo nuestro puede seguir vivo cuando la DLL salga.
+            // Ningún hilo nuestro puede seguir vivo cuando la DLL salga, ni el
+            // juego dentro de nuestro código. El del motor es quien engancha,
+            // así que se para antes de desenganchar.
             self.slint.stop();
             self.engine.stop();
-            hudhook::eject();
+            if game_thread::release() {
+                hudhook::eject();
+            }
             return;
         }
         let show_slint = self.visible && self.show_slint;
@@ -202,6 +208,9 @@ impl ImguiRenderLoop for Menu {
                     ui.text(format!("Tecla {MENU_KEY} : abrir y cerrar el menú"));
                     ui.separator();
                     ui.checkbox("Panel de prueba en Slint", &mut self.show_slint);
+                    if ui.button("Anotar la vida en el log") {
+                        command = Some(Command::Health);
+                    }
                     if ui.button("Anotar objetos en el log") {
                         command = Some(Command::Inspect);
                     }
