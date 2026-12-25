@@ -112,16 +112,17 @@ Acciones: `x,y` pulsa en ese píxel y `text:hola` escribe. El BMP va fuera del r
 
 ## Probar en salas públicas
 
-Pedido por el usuario (2026-12-25): los mods se prueban **siempre** en salas públicas con gente, porque no siempre tiene amigos conectados.
+Pedido por el usuario (2026-12-25): los mods se prueban **siempre** en salas de "Partida rápida" con gente, salvo que diga que hay un amigo.
 
-1. Entra en una sala pública en la que haya alguien: `drl-remote join` (invitado) o `drl-remote play:public` y espera (host). Lo que cambie a otro jugador solo se puede probar siendo host.
-2. Si con un matazombis no aparece gente, prueba con el otro (el usuario tiene dos activos).
-3. Si no aparece nadie con ninguno, prueba en solitario, anótalo como "sin probar en público" y díselo.
-4. **No se prueban opciones de troleo** ni lo que cambie la partida de todos (hordas, matar zombis, cámara lenta): eso, cuando haya un amigo. Sobre otro jugador, solo godmode y traerlo junto a ti: una vez, fuera de combate y dejándolo como estaba (godmode apagado, devuelto a su sitio). Sobre tu personaje, cualquier mod de ayuda.
-5. Los nombres de otros jugadores no van a los documentos ni al repositorio.
-6. Al acabar, apaga el mod y sal al menú. Con gente en la sala, no cuentes con que la pausa detenga el juego (sin comprobar).
+1. `drl-remote join` (entro como invitado). Lo de host se prueba abriendo yo sala (`drl-remote play:public` y esperar) o con un amigo.
+2. Si con un matazombis no aparece gente, prueba con el otro (el usuario tiene dos activos). Si no aparece nadie con ninguno, en solitario, anótalo como "sin probar en público" y díselo.
+3. Cada mod se prueba con la gente. Si un método no sirve sin ser el host, busca e inventa otros.
+4. **Con desconocidos:** sobre mi personaje, cualquier mod de ayuda. Sobre ellos, solo godmode y traerlos junto a mí: una vez, fuera de combate y dejándolo como estaba (godmode apagado, devuelto a su sitio).
+5. **Solo con un amigo que el usuario confirme en esa sesión:** zombis, trolleos, hordas, matar zombis, cámara lenta, y los métodos para cambiar a otro jugador o su partida sin ser el host. Lo más seguro es una sala "Solo amigos", donde no entra nadie más.
+6. Los nombres de otros jugadores no van a los documentos ni al repositorio.
+7. Al acabar, apaga el mod y sal al menú. Con gente en la sala, no cuentes con que la pausa detenga el juego (sin comprobar).
 
-El 2026-12-25 el usuario dijo que quienes estaban en línea eran conocidos suyos que habían dejado el juego abierto, AFK, para pruebas, y pidió probar sobre ellos la invocación de zombis. Fue para esa ocasión: en otra sesión, pregunta. "Partida rápida" puede sacar a cualquiera: encima de quien no esté AFK (sin el icono "zz"), nada.
+El usuario dice (2026-12-25) que quienes salen en "Partida rápida" son conocidos suyos que dejan el juego abierto, AFK, para las pruebas. No se puede comprobar y "Partida rápida" mete con cualquiera, así que no vale como permiso para el punto 5.
 
 ## Probar en cooperativo
 

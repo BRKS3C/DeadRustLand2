@@ -25,6 +25,8 @@ Mod de código abierto para **Dead Island 2** (PC), escrito entero en Rust. Se u
 
 Termina **siempre** diciéndole al usuario qué tiene que hacer: si toca `/clear` y el prompt exacto para pegar (guardado en `prompts/`), y lo que solo pueda probar él, con los pasos. Si no tiene que hacer nada, díselo.
 
+Si la conversación pasa de unos 450 000 tokens de contexto, no esperes a terminar: guarda en `prompts/` un prompt para seguir en la sesión siguiente y dáselo al usuario.
+
 ## Al terminar una fase
 
 Borra los prompts que ya no sirvan, dile al usuario que haga `/clear` y dale el prompt siguiente para pegar.
@@ -33,7 +35,7 @@ Borra los prompts que ya no sirvan, dile al usuario que haga `/clear` y dale el 
 
 - **Todo en Rust.** Las herramientas de terceros (UE4SS, Dumper-7, FModel, di2save) sirven solo para investigar; nunca forman parte del mod.
 - **Que funcione es lo primero.** Sin tests ni auditorías de seguridad. Solo tests que ayuden a que algo funcione (formato de partida, protocolo).
-- **Los mods se prueban siempre en salas públicas con gente.** Si con un matazombis no aparece nadie, con el otro. Sin trolleos; sobre otro jugador, solo godmode y traerlo junto a ti (ver `SKILLS.md`, "Probar en salas públicas").
+- **Los mods se prueban siempre en una sala de "Partida rápida" con gente**, salvo que el usuario diga que hay un amigo: entonces, con él. Cada mod se prueba con la gente; si un método no sirve para ese jugador o para mí sin ser el host, se buscan e inventan otros. Con desconocidos: sobre mi personaje, cualquier mod de ayuda; sobre ellos, solo godmode y traerlos junto a mí. Zombis, trolleos, lo que cambie la partida de todos y los métodos para cambiar a otro sin ser el host, solo con un amigo que el usuario confirme en esa sesión (ver `SKILLS.md`, "Probar en salas públicas").
 - **Sin copias de seguridad.** No hagas backups de la partida ni de nada al trabajar o probar.
 - **Lo que sobra se borra, en el PC y en GitHub.** Cuando algo (código, documento, prompt, recurso) ya no haga falta, se borra del disco y también del repositorio en la misma sesión, con commit y push del borrado.
 - **Escalable.** Añadir un mod = añadir un módulo y registrarlo, sin tocar el overlay, la red ni el acceso al motor.
